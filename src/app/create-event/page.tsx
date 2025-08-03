@@ -22,7 +22,7 @@ import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/context/AuthContext";
 import { Skeleton } from "@/components/ui/skeleton";
-import { db } from "@/lib/firebase";
+import { db } from "@/lib/firebase-client";
 
 const eventSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),

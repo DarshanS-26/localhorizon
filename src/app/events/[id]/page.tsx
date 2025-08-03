@@ -16,7 +16,7 @@ import CommentSection from "@/components/events/CommentSection";
 import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
-import { db } from "@/lib/firebase";
+import { db } from "@/lib/firebase-client";
 
 type EventPageProps = {
   params: { id: string };
