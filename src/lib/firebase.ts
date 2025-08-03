@@ -1,7 +1,7 @@
 
 import { initializeApp, getApps, getApp, FirebaseApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
+import { getAuth, connectAuthEmulator } from "firebase/auth";
+import { getFirestore, connectFirestoreEmulator } from "firebase/firestore";
 
 const firebaseConfig = {
   "projectId": "local-horizon-z3fn7",
@@ -12,9 +12,16 @@ const firebaseConfig = {
   "messagingSenderId": "498870674492"
 };
 
-// Initialize Firebase
-const app: FirebaseApp = !getApps().length ? initializeApp(firebaseConfig) : getApp();
+function initializeFirebase() {
+    if (getApps().length > 0) {
+        return getApp();
+    }
+    return initializeApp(firebaseConfig);
+}
+
+const app = initializeFirebase();
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-export { app, auth, db };
+
+export { app, auth, db, initializeFirebase };
