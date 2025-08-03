@@ -1,5 +1,7 @@
 
 import { initializeApp, getApps, getApp, FirebaseApp } from "firebase/app";
+import { getAuth } from "firebase/auth";
+import { getFirestore } from "firebase/firestore";
 
 // Your web app's Firebase configuration
 // This is NOT sensitive data and can be publicly exposed.
@@ -12,12 +14,9 @@ export const firebaseConfig = {
   "messagingSenderId": "498870674492"
 };
 
-// Returns the existing Firebase app instance or initializes a new one.
-// This "singleton" pattern ensures Firebase is only initialized once.
-export function getFirebaseApp(): FirebaseApp {
-  if (getApps().length === 0) {
-    return initializeApp(firebaseConfig);
-  } else {
-    return getApp();
-  }
-}
+// Initialize Firebase
+const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+export { app, auth, db };

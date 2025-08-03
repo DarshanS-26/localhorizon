@@ -3,9 +3,9 @@
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import type { User } from 'firebase/auth';
-import { onAuthStateChanged, signOut, Auth, getAuth } from 'firebase/auth';
-import { doc, onSnapshot, Firestore, getFirestore, DocumentData } from 'firebase/firestore';
-import { getFirebaseApp } from '@/lib/firebase-client';
+import { onAuthStateChanged, signOut, Auth } from 'firebase/auth';
+import { doc, onSnapshot, Firestore, DocumentData } from 'firebase/firestore';
+import { auth, db } from '@/lib/firebase-client';
 import type { UserProfile } from '@/lib/types';
 import { useRouter } from 'next/navigation';
 
@@ -18,28 +18,19 @@ interface AuthContextType {
   db: Firestore;
 }
 
-// We provide dummy instances initially to satisfy the type.
-// The actual instances are created in the provider.
 const AuthContext = createContext<AuthContextType>({
   user: null,
   userProfile: null,
   loading: true,
   logout: () => {},
-  auth: {} as Auth,
-  db: {} as Firestore,
+  auth: auth,
+  db: db,
 });
-
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
-  
-  // These are now guaranteed to be initialized only on the client.
-  const app = getFirebaseApp();
-  const auth = getAuth(app);
-  const db = getFirestore(app);
-
   const router = useRouter();
 
   useEffect(() => {
@@ -63,7 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     return () => unsubscribe();
-  }, [auth, db]);
+  }, []);
   
   const logout = async () => {
     try {
