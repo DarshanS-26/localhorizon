@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -65,8 +66,11 @@ const MOCK_EVENTS: (Omit<Event, 'id'> & { id: string })[] = [
   },
 ];
 
+type EventListClientProps = {
+  searchTerm?: string;
+};
 
-export default function EventListClient() {
+export default function EventListClient({ searchTerm = "" }: EventListClientProps) {
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("all");
@@ -81,8 +85,13 @@ export default function EventListClient() {
       await new Promise(resolve => setTimeout(resolve, 1000));
       
       const filteredEvents = MOCK_EVENTS.filter(event => {
-        if (filter === 'all') return true;
-        return event.tags.map(t => t.toLowerCase()).includes(filter);
+        const categoryMatch = filter === 'all' || event.tags.map(t => t.toLowerCase()).includes(filter);
+        const searchMatch = searchTerm.trim() === "" ||
+            event.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            event.location.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            event.tags.some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase()));
+        
+        return categoryMatch && searchMatch;
       });
 
       setEvents(filteredEvents as Event[]);
@@ -90,7 +99,7 @@ export default function EventListClient() {
     };
 
     fetchEvents();
-  }, [filter]);
+  }, [filter, searchTerm]);
 
   const categories = ["all", "music", "technology", "arts", "sports", "food"];
 
@@ -130,7 +139,7 @@ export default function EventListClient() {
       ) : (
         <div className="text-center py-16 text-muted-foreground bg-card rounded-lg">
             <h3 className="text-xl font-semibold mb-2">No Events Found</h3>
-            <p>Try adjusting your filters or checking back later.</p>
+            <p>Try adjusting your search or filters.</p>
         </div>
       )}
     </div>
