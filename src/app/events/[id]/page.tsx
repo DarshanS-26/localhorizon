@@ -4,7 +4,7 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import { format } from "date-fns";
-import { Timestamp } from "firebase/firestore";
+import { doc, getDoc, DocumentData } from "firebase/firestore";
 import type { Event } from "@/lib/types";
 import { Calendar, MapPin, Tag, ArrowLeft, Ticket, Users, ShieldAlert, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -16,94 +16,7 @@ import CommentSection from "@/components/events/CommentSection";
 import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
-
-// Mock data to simulate fetching from Firestore
-const MOCK_EVENTS: Event[] = [
-    {
-        id: "1",
-        title: "Summer Music Festival",
-        description: "Join us for a fantastic weekend of live music from a diverse lineup of artists. Enjoy the summer sun, great food, and unforgettable performances. This is a family-friendly event with activities for all ages. Don't forget your sunscreen!",
-        date: Timestamp.fromDate(new Date("2024-08-15T18:00:00")),
-        location: "Central Park, New York, NY",
-        imageUrl: "https://placehold.co/1200x600.png",
-        tags: ["Music", "Outdoor", "Festival", "Family Friendly", "Live Music"],
-        createdBy: "admin1",
-        createdAt: Timestamp.now(),
-        ticketPrice: 75,
-        ticketLimit: 500,
-        ticketsBooked: 125,
-    },
-    {
-        id: "2",
-        title: "Tech Conference 2024",
-        description: "The biggest tech conference of the year, featuring keynote speakers from industry giants, hands-on workshops, and unparalleled networking opportunities. Learn about the latest trends in AI, blockchain, and software development.",
-        date: Timestamp.fromDate(new Date("2024-09-10T09:00:00")),
-        location: "Moscone Center, San Francisco, CA",
-        imageUrl: "https://placehold.co/1200x600.png",
-        tags: ["Technology", "Conference", "Networking", "AI", "Software"],
-        createdBy: "admin2",
-        createdAt: Timestamp.now(),
-        ticketPrice: 299,
-        ticketLimit: 1000,
-        ticketsBooked: 450,
-    },
-    {
-        id: "3",
-        title: "Local Art Exhibition",
-        description: "Discover the vibrant art scene of our community. This exhibition features works from over 50 talented local artists, spanning painting, sculpture, photography, and mixed media. Meet the artists and purchase unique pieces.",
-        date: Timestamp.fromDate(new Date("2024-07-20T11:00:00")),
-        location: "Downtown Art Gallery",
-        imageUrl: "https://placehold.co/1200x600.png",
-        tags: ["Arts", "Exhibition", "Community", "Local Artists"],
-        createdBy: "admin1",
-        createdAt: Timestamp.now(),
-        ticketPrice: 0, // Free event
-        ticketLimit: 200,
-        ticketsBooked: 88,
-    },
-    {
-        id: "4",
-        title: "Charity 5K Run",
-        description: "Lace up your running shoes and run for a good cause! All proceeds from the event will go to support local children's charities. A fun and healthy way to give back to the community. All skill levels are welcome.",
-        date: Timestamp.fromDate(new Date("2024-08-03T08:00:00")),
-        location: "Riverside Park",
-        imageUrl: "https://placehold.co/1200x600.png",
-        tags: ["Sports", "Charity", "Health", "Running", "Community"],
-        createdBy: "admin3",
-        createdAt: Timestamp.now(),
-        ticketPrice: 25,
-        ticketLimit: 1500,
-        ticketsBooked: 980,
-    },
-    {
-        id: "5",
-        title: "Gourmet Food Fair",
-        description: "A paradise for food lovers! Taste the best dishes from local and international chefs. From street food to fine dining, there's something to satisfy every palate. Live cooking demonstrations and workshops available.",
-        date: Timestamp.fromDate(new Date("2024-09-01T12:00:00")),
-        location: "Exhibition Hall",
-        imageUrl: "https://placehold.co/1200x600.png",
-        tags: ["Food", "Community", "Family", "Gourmet"],
-        createdBy: "admin2",
-        createdAt: Timestamp.now(),
-        ticketPrice: 50,
-        ticketLimit: 800,
-        ticketsBooked: 750,
-    },
-    {
-        id: "6",
-        title: "Outdoor Movie Night: Classic Cinema",
-        description: "Enjoy a magical evening watching a classic film under the stars. Bring your blankets and snacks for a cozy movie experience in the park. A perfect night out for families, couples, and friends.",
-        date: Timestamp.fromDate(new Date("2024-07-25T20:30:00")),
-        location: "Community Green",
-        imageUrl: "https://placehold.co/1200x600.png",
-        tags: ["Movie", "Outdoor", "Community", "Classic Film"],
-        createdBy: "admin1",
-        createdAt: Timestamp.now(),
-        ticketPrice: 10,
-        ticketLimit: 300,
-        ticketsBooked: 295,
-    },
-];
+import { db } from "@/lib/firebase";
 
 type EventPageProps = {
   params: { id: string };
@@ -125,10 +38,11 @@ export default function EventPage({ params }: EventPageProps) {
 
     const fetchEvent = async () => {
       setLoading(true);
-      await new Promise(resolve => setTimeout(resolve, 500));
-      const foundEvent = MOCK_EVENTS.find(e => e.id === params.id);
-      if (foundEvent) {
-        setEvent(foundEvent);
+      const eventDocRef = doc(db, "events", params.id);
+      const eventDocSnap = await getDoc(eventDocRef);
+
+      if (eventDocSnap.exists()) {
+        setEvent({ id: eventDocSnap.id, ...eventDocSnap.data() } as Event);
       } else {
         setNotFound(true);
       }
@@ -169,6 +83,8 @@ export default function EventPage({ params }: EventPageProps) {
   const ticketsAvailable = event.ticketLimit - event.ticketsBooked;
   const isUser = userProfile?.role === 'user';
   const isAdmin = userProfile?.role === 'admin';
+  const eventDate = event.date && 'toDate' in event.date ? event.date.toDate() : new Date();
+
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -197,7 +113,7 @@ export default function EventPage({ params }: EventPageProps) {
                         <div className="flex flex-wrap gap-x-6 gap-y-3 text-muted-foreground mb-6">
                             <div className="flex items-center">
                                 <Calendar className="w-4 h-4 mr-2" />
-                                <span>{format(event.date.toDate(), "EEEE, MMMM d, yyyy 'at' h:mm a")}</span>
+                                <span>{format(eventDate, "EEEE, MMMM d, yyyy 'at' h:mm a")}</span>
                             </div>
                             <div className="flex items-center">
                                 <MapPin className="w-4 h-4 mr-2" />

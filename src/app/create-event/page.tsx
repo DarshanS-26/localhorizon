@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useForm, Controller } from "react-hook-form";
@@ -5,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Timestamp, GeoPoint } from 'firebase/firestore';
+import { Timestamp, GeoPoint, addDoc, collection } from 'firebase/firestore';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -21,6 +22,7 @@ import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/context/AuthContext";
 import { Skeleton } from "@/components/ui/skeleton";
+import { db } from "@/lib/firebase";
 
 const eventSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
@@ -62,6 +64,7 @@ export default function CreateEventPage() {
       title: "",
       description: "",
       location: "",
+      imageUrl: "https://placehold.co/1200x600.png",
       tags: [],
       ticketPrice: 0,
       ticketLimit: 100,
@@ -83,26 +86,34 @@ export default function CreateEventPage() {
   }
 
   async function onSubmit(values: z.infer<typeof eventSchema>) {
+    if (!user) {
+        toast({ title: "Not authenticated", description: "You must be logged in to create an event.", variant: "destructive" });
+        return;
+    }
     setIsLoading(true);
-    // In a real app, this would be a server action to write to Firestore
-    console.log({
-      ...values,
-      ticketsBooked: 0,
-      createdBy: user?.uid,
-      createdAt: Timestamp.now(),
-      // In a real app, you'd convert location to a GeoPoint
-      coordinates: new GeoPoint(0,0), 
-    });
-    
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1500));
+    try {
+        await addDoc(collection(db, "events"), {
+            ...values,
+            date: Timestamp.fromDate(values.date),
+            ticketsBooked: 0,
+            createdBy: user.uid,
+            createdAt: Timestamp.now(),
+            // In a real app, you'd convert location to a GeoPoint using a geocoding service
+            coordinates: new GeoPoint(0,0), 
+        });
 
-    toast({
-      title: "Event Created!",
-      description: `"${values.title}" has been successfully created.`,
-    });
-    setIsLoading(false);
-    router.push("/");
+        toast({
+            title: "Event Created!",
+            description: `"${values.title}" has been successfully created.`,
+        });
+        router.push("/");
+
+    } catch(error) {
+        console.error("Error creating event:", error);
+        toast({ title: "Error", description: "Could not create event. Please try again.", variant: "destructive" });
+    } finally {
+        setIsLoading(false);
+    }
   }
   
   if (authLoading || !isAuthorized) {

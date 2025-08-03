@@ -2,70 +2,95 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Timestamp } from 'firebase/firestore';
+import { collection, query, orderBy, onSnapshot, addDoc, serverTimestamp } from 'firebase/firestore';
 import type { Comment } from '@/lib/types';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { formatDistanceToNow } from 'date-fns';
-import { MessageSquare } from 'lucide-react';
-import Link from 'next/link';
-
-const MOCK_COMMENTS: Comment[] = [
-    {
-        id: 'c1',
-        eventId: '1',
-        authorId: 'user1',
-        authorName: 'Alice',
-        authorImage: 'https://placehold.co/40x40.png',
-        text: 'So excited for this! The lineup is amazing.',
-        timestamp: Timestamp.fromDate(new Date('2024-07-10T10:00:00')),
-    },
-    {
-        id: 'c2',
-        eventId: '1',
-        authorId: 'user2',
-        authorName: 'Bob',
-        authorImage: 'https://placehold.co/40x40.png',
-        text: 'Anyone know if we can bring our own chairs?',
-        timestamp: Timestamp.fromDate(new Date('2024-07-10T11:30:00')),
-    },
-     {
-        id: 'c3',
-        eventId: '2',
-        authorId: 'user3',
-        authorName: 'Charlie',
-        authorImage: 'https://placehold.co/40x40.png',
-        text: 'Looking forward to the AI keynote!',
-        timestamp: Timestamp.fromDate(new Date('2024-08-01T14:00:00')),
-    },
-];
+import { MessageSquare, Send } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
+import { db } from '@/lib/firebase';
+import { Textarea } from '../ui/textarea';
+import { Button } from '../ui/button';
+import { useToast } from '@/hooks/use-toast';
 
 type CommentSectionProps = {
   eventId: string;
 };
 
 export default function CommentSection({ eventId }: CommentSectionProps) {
+  const { user, userProfile } = useAuth();
+  const { toast } = useToast();
   const [comments, setComments] = useState<Comment[]>([]);
+  const [newComment, setNewComment] = useState("");
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    // In a real app, this would be a Firestore real-time listener
-    const eventComments = MOCK_COMMENTS.filter(c => c.eventId === eventId);
-    setComments(eventComments);
+    const commentsQuery = query(collection(db, 'events', eventId, 'comments'), orderBy('timestamp', 'desc'));
+    
+    const unsubscribe = onSnapshot(commentsQuery, (querySnapshot) => {
+      const fetchedComments = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Comment));
+      setComments(fetchedComments);
+    });
+
+    return () => unsubscribe();
   }, [eventId]);
 
   const getInitials = (name?: string | null) => {
     if (!name) return 'U';
     return name.split(' ').map((n) => n[0]).join('').substring(0, 2).toUpperCase();
   };
+  
+  const handlePostComment = async () => {
+      if (!user || !userProfile || newComment.trim() === "") return;
+      
+      setLoading(true);
+      try {
+        await addDoc(collection(db, 'events', eventId, 'comments'), {
+            text: newComment,
+            authorId: user.uid,
+            authorName: userProfile.displayName,
+            authorImage: userProfile.photoURL,
+            timestamp: serverTimestamp(),
+        });
+        setNewComment("");
+      } catch (error) {
+          console.error("Error posting comment:", error);
+          toast({
+              title: "Error",
+              description: "Could not post comment. Please try again.",
+              variant: "destructive",
+          });
+      } finally {
+          setLoading(false);
+      }
+  }
 
   return (
     <Card>
       <CardContent className="p-6">
-        <div className="text-center text-muted-foreground p-4 border rounded-md">
-            <p>Commenting is temporarily disabled. Please check back later!</p>
-        </div>
-
-        <div className="mt-8 space-y-6">
+        { user && (
+            <div className="flex items-start space-x-4 mb-8">
+                <Avatar>
+                    <AvatarImage src={userProfile?.photoURL ?? undefined} />
+                    <AvatarFallback>{getInitials(userProfile?.displayName)}</AvatarFallback>
+                </Avatar>
+                <div className="flex-1">
+                    <Textarea 
+                        placeholder="Add a public comment..."
+                        value={newComment}
+                        onChange={(e) => setNewComment(e.target.value)}
+                        rows={2}
+                    />
+                    <div className="flex justify-end mt-2">
+                        <Button onClick={handlePostComment} disabled={loading || newComment.trim() === ""}>
+                           <Send className="mr-2 h-4 w-4" /> Post Comment
+                        </Button>
+                    </div>
+                </div>
+            </div>
+        )}
+        <div className="space-y-6">
             {comments.length > 0 ? (
                  comments.map(comment => (
                     <div key={comment.id} className="flex items-start space-x-4">
@@ -77,7 +102,7 @@ export default function CommentSection({ eventId }: CommentSectionProps) {
                             <div className="flex items-center space-x-2">
                                 <p className="font-semibold text-sm">{comment.authorName}</p>
                                 <p className="text-xs text-muted-foreground">
-                                    {formatDistanceToNow(comment.timestamp.toDate(), { addSuffix: true })}
+                                    {comment.timestamp ? formatDistanceToNow(comment.timestamp.toDate(), { addSuffix: true }) : 'just now'}
                                 </p>
                             </div>
                             <p className="text-foreground/90 mt-1">{comment.text}</p>
