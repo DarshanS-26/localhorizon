@@ -2,12 +2,9 @@
 import { initializeApp, getApps, getApp, FirebaseApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
-import getConfig from 'next/config';
-
-const { publicRuntimeConfig } = getConfig() || {};
 
 const firebaseConfig = {
-  apiKey: publicRuntimeConfig?.firebaseApiKey || "AIzaSyCyuGpJT86jNnx_-tQ7AmAi6B7Me5TgFZI",
+  apiKey: "AIzaSyCyuGpJT86jNnx_-tQ7AmAi6B7Me5TgFZI",
   authDomain: "local-horizon-z3fn7.firebaseapp.com",
   projectId: "local-horizon-z3fn7",
   storageBucket: "local-horizon-z3fn7.firebasestorage.app",
@@ -20,4 +17,4 @@ const app: FirebaseApp = !getApps().length ? initializeApp(firebaseConfig) : get
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-export { app
+export { app, auth, db };
