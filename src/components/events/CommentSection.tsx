@@ -18,13 +18,15 @@ type CommentSectionProps = {
 };
 
 export default function CommentSection({ eventId }: CommentSectionProps) {
-  const { user, userProfile, db } = useAuth();
+  const { user, userProfile, db, loading: authLoading } = useAuth();
   const { toast } = useToast();
   const [comments, setComments] = useState<Comment[]>([]);
   const [newComment, setNewComment] = useState("");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    if (!db) return;
+
     const commentsQuery = query(collection(db, 'events', eventId, 'comments'), orderBy('timestamp', 'desc'));
     
     const unsubscribe = onSnapshot(commentsQuery, (querySnapshot) => {
@@ -41,7 +43,7 @@ export default function CommentSection({ eventId }: CommentSectionProps) {
   };
   
   const handlePostComment = async () => {
-      if (!user || !userProfile || newComment.trim() === "") return;
+      if (!user || !userProfile || !db || newComment.trim() === "") return;
       
       setLoading(true);
       try {
@@ -80,9 +82,10 @@ export default function CommentSection({ eventId }: CommentSectionProps) {
                         value={newComment}
                         onChange={(e) => setNewComment(e.target.value)}
                         rows={2}
+                        disabled={authLoading}
                     />
                     <div className="flex justify-end mt-2">
-                        <Button onClick={handlePostComment} disabled={loading || newComment.trim() === ""}>
+                        <Button onClick={handlePostComment} disabled={loading || newComment.trim() === "" || authLoading}>
                            <Send className="mr-2 h-4 w-4" /> Post Comment
                         </Button>
                     </div>

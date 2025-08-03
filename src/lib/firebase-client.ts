@@ -1,7 +1,7 @@
 
-import { initializeApp, getApps, getApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
+import { initializeApp, getApps, getApp, type FirebaseApp } from "firebase/app";
+import { getAuth, type Auth } from "firebase/auth";
+import { getFirestore, type Firestore } from "firebase/firestore";
 
 // Your web app's Firebase configuration
 // This is NOT sensitive data and can be publicly exposed.
@@ -15,8 +15,27 @@ export const firebaseConfig = {
 };
 
 // Initialize Firebase
-const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
-const auth = getAuth(app);
-const db = getFirestore(app);
+// This function ensures that we initialize the app only once.
+const getAppInstance = (): FirebaseApp => {
+    if (!getApps().length) {
+        return initializeApp(firebaseConfig);
+    }
+    return getApp();
+};
 
-export { app, auth, db };
+let authInstance: Auth | null = null;
+let dbInstance: Firestore | null = null;
+
+export const getAuthInstance = (): Auth => {
+    if (!authInstance) {
+        authInstance = getAuth(getAppInstance());
+    }
+    return authInstance;
+}
+
+export const getFirestoreInstance = (): Firestore => {
+    if (!dbInstance) {
+        dbInstance = getFirestore(getAppInstance());
+    }
+    return dbInstance;
+}

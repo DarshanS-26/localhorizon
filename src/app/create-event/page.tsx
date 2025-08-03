@@ -85,7 +85,7 @@ export default function CreateEventPage() {
   }
 
   async function onSubmit(values: z.infer<typeof eventSchema>) {
-    if (!user) {
+    if (!user || !db) {
         toast({ title: "Not authenticated", description: "You must be logged in to create an event.", variant: "destructive" });
         return;
     }

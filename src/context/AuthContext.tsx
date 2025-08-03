@@ -3,9 +3,9 @@
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import type { User } from 'firebase/auth';
-import { onAuthStateChanged, signOut, Auth } from 'firebase/auth';
-import { doc, onSnapshot, Firestore, DocumentData } from 'firebase/firestore';
-import { auth, db } from '@/lib/firebase-client';
+import { onAuthStateChanged, signOut, type Auth } from 'firebase/auth';
+import { doc, onSnapshot, type Firestore, DocumentData } from 'firebase/firestore';
+import { getAuthInstance, getFirestoreInstance } from '@/lib/firebase-client';
 import type { UserProfile } from '@/lib/types';
 import { useRouter } from 'next/navigation';
 
@@ -14,8 +14,8 @@ interface AuthContextType {
   userProfile: UserProfile | null;
   loading: boolean;
   logout: () => void;
-  auth: Auth;
-  db: Firestore;
+  auth: Auth | null;
+  db: Firestore | null;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -23,17 +23,24 @@ const AuthContext = createContext<AuthContextType>({
   userProfile: null,
   loading: true,
   logout: () => {},
-  auth: auth,
-  db: db,
+  auth: null,
+  db: null,
 });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [firebaseAuth, setFirebaseAuth] = useState<Auth | null>(null);
+  const [firebaseDb, setFirebaseDb] = useState<Firestore | null>(null);
   const router = useRouter();
 
   useEffect(() => {
+    const auth = getAuthInstance();
+    const db = getFirestoreInstance();
+    setFirebaseAuth(auth);
+    setFirebaseDb(db);
+
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       setUser(user);
       if (user) {
@@ -57,8 +64,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
   
   const logout = async () => {
+    if (!firebaseAuth) return;
     try {
-      await signOut(auth);
+      await signOut(firebaseAuth);
       router.push('/');
     } catch (error) {
       console.error("Error signing out: ", error);
@@ -68,10 +76,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = {
     user,
     userProfile,
-    loading,
+    loading: loading || !firebaseAuth || !firebaseDb,
     logout,
-    auth,
-    db,
+    auth: firebaseAuth,
+    db: firebaseDb,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

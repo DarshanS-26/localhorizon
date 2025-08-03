@@ -47,7 +47,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
-  const { auth, db } = useAuth();
+  const { auth, db, loading: authLoading } = useAuth();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -70,6 +70,10 @@ export default function AuthForm({ mode }: AuthFormProps) {
   const linkHref = mode === "login" ? "/signup" : "/login";
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    if (!auth || !db) {
+        toast({ title: "Error", description: "Authentication service is not ready. Please try again.", variant: "destructive" });
+        return;
+    }
     setIsLoading(true);
     try {
       let userCredential;
@@ -112,6 +116,10 @@ export default function AuthForm({ mode }: AuthFormProps) {
   }
 
   async function handleGoogleSignIn() {
+    if (!auth || !db) {
+        toast({ title: "Error", description: "Authentication service is not ready. Please try again.", variant: "destructive" });
+        return;
+    }
     setIsGoogleLoading(true);
     try {
       const provider = new GoogleAuthProvider();
@@ -184,7 +192,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
               </p>
             )}
           </div>
-          <Button type="submit" className="w-full" disabled={isLoading}>
+          <Button type="submit" className="w-full" disabled={isLoading || authLoading}>
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {buttonText}
           </Button>
@@ -194,9 +202,9 @@ export default function AuthForm({ mode }: AuthFormProps) {
           variant="outline"
           className="w-full"
           onClick={handleGoogleSignIn}
-          disabled={isGoogleLoading}
+          disabled={isGoogleLoading || authLoading}
         >
-          {isGoogleLoading ? (
+          {isGoogleLoading || authLoading ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           ) : (
             <svg

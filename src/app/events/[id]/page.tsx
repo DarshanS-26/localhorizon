@@ -34,6 +34,10 @@ export default function EventPage({ params }: EventPageProps) {
       router.push('/login');
       return;
     }
+     if (!db) {
+      setLoading(false);
+      return;
+    }
 
     const fetchEvent = async () => {
       setLoading(true);
