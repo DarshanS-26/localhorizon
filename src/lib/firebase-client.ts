@@ -1,8 +1,4 @@
 
-// This file is intentionally left blank in this configuration.
-// Firebase initialization is now handled directly within AuthContext.tsx
-// to ensure it only runs on the client-side.
-
 import { initializeApp, getApps, getApp, FirebaseApp } from "firebase/app";
 
 // Your web app's Firebase configuration
@@ -16,26 +12,12 @@ export const firebaseConfig = {
   "messagingSenderId": "498870674492"
 };
 
-
-let app: FirebaseApp;
-
-// Check if we are on the client side
-if (typeof window !== 'undefined') {
+// Returns the existing Firebase app instance or initializes a new one.
+// This "singleton" pattern ensures Firebase is only initialized once.
+export function getFirebaseApp(): FirebaseApp {
   if (getApps().length === 0) {
-    app = initializeApp(firebaseConfig);
+    return initializeApp(firebaseConfig);
   } else {
-    app = getApp();
+    return getApp();
   }
 }
-
-// It's okay to throw here if app is not initialized,
-// as this file should only be used in client components.
-function getFirebaseApp() {
-    // @ts-ignore
-    if (!app) {
-        initializeApp(firebaseConfig);
-    }
-    return getApp();
-}
-
-export { getFirebaseApp };
