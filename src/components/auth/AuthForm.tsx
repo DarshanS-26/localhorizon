@@ -70,10 +70,6 @@ export default function AuthForm({ mode }: AuthFormProps) {
   const linkHref = mode === "login" ? "/signup" : "/login";
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    if (!auth || !db) {
-        toast({ title: "Error", description: "Firebase not initialized.", variant: "destructive" });
-        return;
-    }
     setIsLoading(true);
     try {
       let userCredential;
@@ -116,10 +112,6 @@ export default function AuthForm({ mode }: AuthFormProps) {
   }
 
   async function handleGoogleSignIn() {
-    if (!auth || !db) {
-        toast({ title: "Error", description: "Firebase not initialized.", variant: "destructive" });
-        return;
-    }
     setIsGoogleLoading(true);
     try {
       const provider = new GoogleAuthProvider();
