@@ -1,9 +1,9 @@
 
-import { initializeApp, getApps, getApp, FirebaseApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
+import type { FirebaseOptions } from "firebase/app";
 
-const firebaseConfig = {
+// Your web app's Firebase configuration
+// This is NOT sensitive data and can be publicly exposed.
+export const firebaseConfig: FirebaseOptions = {
   "projectId": "local-horizon-z3fn7",
   "appId": "1:498870674492:web:68a2f5ba890eacfdd70f39",
   "storageBucket": "local-horizon-z3fn7.firebasestorage.app",
@@ -11,11 +11,3 @@ const firebaseConfig = {
   "authDomain": "local-horizon-z3fn7.firebaseapp.com",
   "messagingSenderId": "498870674492"
 };
-
-// Initialize Firebase
-const app: FirebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
-
-const auth = getAuth(app);
-const db = getFirestore(app);
-
-export { app, auth, db };

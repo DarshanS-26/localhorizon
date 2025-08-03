@@ -1,17 +1,26 @@
+
 "use client";
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { onAuthStateChanged, User, signOut } from 'firebase/auth';
-import { doc, getDoc, onSnapshot } from 'firebase/firestore';
-import { auth, db } from '@/lib/firebase';
+import { onAuthStateChanged, User, signOut, getAuth, Auth } from 'firebase/auth';
+import { doc, getDoc, onSnapshot, getFirestore, Firestore } from 'firebase/firestore';
+import { initializeApp, getApps, getApp, FirebaseApp } from "firebase/app";
+import { firebaseConfig } from '@/lib/firebase';
 import type { UserProfile } from '@/lib/types';
 import { useRouter } from 'next/navigation';
+
+// Initialize Firebase
+const app: FirebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
+const auth: Auth = getAuth(app);
+const db: Firestore = getFirestore(app);
 
 interface AuthContextType {
   user: User | null;
   userProfile: UserProfile | null;
   loading: boolean;
   logout: () => void;
+  auth: Auth;
+  db: Firestore;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -19,6 +28,8 @@ const AuthContext = createContext<AuthContextType>({
   userProfile: null,
   loading: true,
   logout: async () => {},
+  auth,
+  db,
 });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -64,6 +75,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     userProfile,
     loading,
     logout,
+    auth,
+    db,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

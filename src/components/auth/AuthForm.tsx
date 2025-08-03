@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useForm } from "react-hook-form";
@@ -12,7 +13,7 @@ import {
   signInWithPopup,
 } from "firebase/auth";
 import { doc, setDoc, getDoc } from "firebase/firestore";
-import { auth, db } from "@/lib/firebase";
+import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -46,6 +47,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const { auth, db } = useAuth();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -68,6 +70,10 @@ export default function AuthForm({ mode }: AuthFormProps) {
   const linkHref = mode === "login" ? "/signup" : "/login";
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    if (!auth || !db) {
+        toast({ title: "Error", description: "Firebase not initialized.", variant: "destructive" });
+        return;
+    }
     setIsLoading(true);
     try {
       let userCredential;
@@ -110,6 +116,10 @@ export default function AuthForm({ mode }: AuthFormProps) {
   }
 
   async function handleGoogleSignIn() {
+    if (!auth || !db) {
+        toast({ title: "Error", description: "Firebase not initialized.", variant: "destructive" });
+        return;
+    }
     setIsGoogleLoading(true);
     try {
       const provider = new GoogleAuthProvider();
