@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { CalendarDays, PlusCircle, Bookmark } from 'lucide-react';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
-import { Button } from '@/components/ui/button';
+import UserNav from './UserNav';
 
 export default function Header() {
   return (
@@ -24,12 +24,7 @@ export default function Header() {
         <div className="flex flex-1 items-center justify-end space-x-4">
           <nav className="flex items-center space-x-2">
             <ThemeToggle />
-             <Button asChild variant="outline">
-                <Link href="/login">Login</Link>
-            </Button>
-            <Button asChild>
-                <Link href="/signup">Sign Up</Link>
-            </Button>
+            <UserNav />
           </nav>
         </div>
       </div>
