@@ -11,14 +11,13 @@ import { useAuth } from "@/context/AuthContext";
 import { Button } from "../ui/button";
 import Link from "next/link";
 import { LogIn } from "lucide-react";
-import { db } from "@/lib/firebase-client";
 
 type EventListClientProps = {
   searchTerm?: string;
 };
 
 export default function EventListClient({ searchTerm = "" }: EventListClientProps) {
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, db } = useAuth();
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("all");
@@ -57,7 +56,7 @@ export default function EventListClient({ searchTerm = "" }: EventListClientProp
     };
 
     fetchEvents();
-  }, [filter, searchTerm, user, authLoading]);
+  }, [filter, searchTerm, user, authLoading, db]);
 
   const categories = ["all", "music", "technology", "arts", "sports", "food", "community", "festival", "conference"];
 

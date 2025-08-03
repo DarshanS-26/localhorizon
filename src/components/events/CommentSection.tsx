@@ -9,7 +9,6 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { formatDistanceToNow } from 'date-fns';
 import { MessageSquare, Send } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { db } from '@/lib/firebase-client';
 import { Textarea } from '../ui/textarea';
 import { Button } from '../ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -19,7 +18,7 @@ type CommentSectionProps = {
 };
 
 export default function CommentSection({ eventId }: CommentSectionProps) {
-  const { user, userProfile } = useAuth();
+  const { user, userProfile, db } = useAuth();
   const { toast } = useToast();
   const [comments, setComments] = useState<Comment[]>([]);
   const [newComment, setNewComment] = useState("");
@@ -34,7 +33,7 @@ export default function CommentSection({ eventId }: CommentSectionProps) {
     });
 
     return () => unsubscribe();
-  }, [eventId]);
+  }, [eventId, db]);
 
   const getInitials = (name?: string | null) => {
     if (!name) return 'U';

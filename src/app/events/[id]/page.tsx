@@ -16,14 +16,13 @@ import CommentSection from "@/components/events/CommentSection";
 import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
-import { db } from "@/lib/firebase-client";
 
 type EventPageProps = {
   params: { id: string };
 };
 
 export default function EventPage({ params }: EventPageProps) {
-  const { user, userProfile, loading: authLoading } = useAuth();
+  const { user, userProfile, loading: authLoading, db } = useAuth();
   const router = useRouter();
   const [event, setEvent] = useState<Event | null>(null);
   const [loading, setLoading] = useState(true);
@@ -49,7 +48,7 @@ export default function EventPage({ params }: EventPageProps) {
       setLoading(false);
     };
     fetchEvent();
-  }, [params.id, user, authLoading, router]);
+  }, [params.id, user, authLoading, router, db]);
 
   if (loading || authLoading) {
     return (

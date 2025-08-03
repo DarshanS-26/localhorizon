@@ -16,15 +16,17 @@ export const firebaseConfig = {
   "messagingSenderId": "498870674492"
 };
 
+
+// Initialize Firebase for client-side
 let app: FirebaseApp;
 
 if (getApps().length === 0) {
-    app = initializeApp(firebaseConfig);
+  app = initializeApp(firebaseConfig);
 } else {
-    app = getApp();
+  app = getApp();
 }
 
-const auth: Auth = getAuth(app);
-const db: Firestore = getFirestore(app);
+const auth = getAuth(app);
+const db = getFirestore(app);
 
 export { app, auth, db };
