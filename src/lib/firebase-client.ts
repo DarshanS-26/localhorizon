@@ -33,9 +33,9 @@ if (typeof window !== 'undefined') {
 function getFirebaseApp() {
     // @ts-ignore
     if (!app) {
-        throw new Error("Firebase has not been initialized. Please check your configuration.");
+        initializeApp(firebaseConfig);
     }
-    return app;
+    return getApp();
 }
 
 export { getFirebaseApp };

@@ -71,15 +71,6 @@ export default function AuthForm({ mode }: AuthFormProps) {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
-    if (!auth || !db) {
-      toast({
-        title: "Authentication Error",
-        description: "Firebase is not initialized. Please try again later.",
-        variant: "destructive",
-      });
-      setIsLoading(false);
-      return;
-    }
     try {
       let userCredential;
       if (mode === "signup") {
@@ -122,15 +113,6 @@ export default function AuthForm({ mode }: AuthFormProps) {
 
   async function handleGoogleSignIn() {
     setIsGoogleLoading(true);
-    if (!auth || !db) {
-      toast({
-        title: "Authentication Error",
-        description: "Firebase is not initialized. Please try again later.",
-        variant: "destructive",
-      });
-      setIsGoogleLoading(false);
-      return;
-    }
     try {
       const provider = new GoogleAuthProvider();
       const result = await signInWithPopup(auth, provider);
@@ -202,7 +184,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
               </p>
             )}
           </div>
-          <Button type="submit" className="w-full" disabled={isLoading || !auth}>
+          <Button type="submit" className="w-full" disabled={isLoading}>
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {buttonText}
           </Button>
@@ -212,7 +194,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
           variant="outline"
           className="w-full"
           onClick={handleGoogleSignIn}
-          disabled={isGoogleLoading || !auth}
+          disabled={isGoogleLoading}
         >
           {isGoogleLoading ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
