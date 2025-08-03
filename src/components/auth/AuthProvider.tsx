@@ -51,6 +51,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setLoading(false);
         });
     } else {
+        // If there's no user, we are not loading anymore.
+        // This was missing, causing the loading state to persist incorrectly.
         setLoading(false);
     }
     

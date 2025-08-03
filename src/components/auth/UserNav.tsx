@@ -14,7 +14,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useAuth } from '@/hooks/use-auth';
 import { auth } from '@/lib/firebase';
 import Link from 'next/link';
-import { signOut, User } from 'firebase/auth';
+import { signOut } from 'firebase/auth';
 import { LogOut, PlusCircle, Bookmark } from 'lucide-react';
 
 export function UserNav() {
