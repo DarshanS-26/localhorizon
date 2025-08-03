@@ -14,8 +14,8 @@ interface AuthContextType {
   userProfile: UserProfile | null;
   loading: boolean;
   logout: () => void;
-  auth: Auth;
-  db: Firestore;
+  auth: Auth | null;
+  db: Firestore | null;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -23,8 +23,8 @@ const AuthContext = createContext<AuthContextType>({
   userProfile: null,
   loading: true,
   logout: async () => {},
-  auth,
-  db,
+  auth: null,
+  db: null,
 });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -57,6 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
   
   const logout = async () => {
+    if (!auth) return;
     try {
       await signOut(auth);
       router.push('/');
