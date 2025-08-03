@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, use } from "react";
 import Image from "next/image";
 import { format } from "date-fns";
 import { Timestamp } from "firebase/firestore";
@@ -88,7 +88,8 @@ type EventPageProps = {
   params: { id: string };
 };
 
-export default function EventPage({ params }: EventPageProps) {
+export default function EventPage({ params: paramsProp }: EventPageProps) {
+  const params = use(Promise.resolve(paramsProp));
   const [event, setEvent] = useState<Event | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
