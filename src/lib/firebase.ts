@@ -4,12 +4,12 @@ import { getFirestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 
 const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  apiKey: "AIzaSyCyuGpJT86jNnx_-tQ7AmAi6B7Me5TgFZI",
+  authDomain: "local-horizon-z3fn7.firebaseapp.com",
+  projectId: "local-horizon-z3fn7",
+  storageBucket: "local-horizon-z3fn7.firebasestorage.app",
+  messagingSenderId: "498870674492",
+  appId: "1:498870674492:web:68a2f5ba890eacfdd70f39",
 };
 
 // Initialize Firebase
@@ -17,6 +17,3 @@ const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 
 export const auth = getAuth(app);
 export const db = getFirestore(app);
-export const storage = getStorage(app);
-
-export default app;
