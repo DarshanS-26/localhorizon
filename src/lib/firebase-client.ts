@@ -19,7 +19,6 @@ export const firebaseConfig = {
 
 // Initialize Firebase for client-side
 let app: FirebaseApp;
-
 if (getApps().length === 0) {
   app = initializeApp(firebaseConfig);
 } else {
