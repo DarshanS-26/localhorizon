@@ -2,17 +2,12 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { onAuthStateChanged, User, signOut, getAuth, Auth } from 'firebase/auth';
-import { doc, getDoc, onSnapshot, getFirestore, Firestore } from 'firebase/firestore';
-import { initializeApp, getApps, getApp, FirebaseApp } from "firebase/app";
-import { firebaseConfig } from '@/lib/firebase';
+import { onAuthStateChanged, User, signOut } from 'firebase/auth';
+import { doc, getDoc, onSnapshot, Firestore } from 'firebase/firestore';
+import { auth, db } from '@/lib/firebase'; // Import initialized services
 import type { UserProfile } from '@/lib/types';
 import { useRouter } from 'next/navigation';
-
-// Initialize Firebase
-const app: FirebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
-const auth: Auth = getAuth(app);
-const db: Firestore = getFirestore(app);
+import type { Auth } from 'firebase/auth';
 
 interface AuthContextType {
   user: User | null;
