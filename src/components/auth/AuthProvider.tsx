@@ -3,7 +3,7 @@
 import React, { createContext, useState, useEffect, ReactNode } from 'react';
 import type { User } from 'firebase/auth';
 import { onAuthStateChanged } from 'firebase/auth';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import type { UserProfile } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -36,23 +36,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (user) {
       const userDocRef = doc(db, 'users', user.uid);
-      const unsubscribeProfile = onSnapshot(userDocRef, (doc) => {
-        if (doc.exists()) {
-          setUserProfile(doc.data() as UserProfile);
+      const unsubscribeProfile = onSnapshot(userDocRef, async (docSnapshot) => {
+        if (docSnapshot.exists()) {
+          setUserProfile(docSnapshot.data() as UserProfile);
         } else {
-          // You might want to create a user profile document here if it doesn't exist
+          // If the user profile doesn't exist, create it.
           const newUserProfile: UserProfile = {
             uid: user.uid,
             email: user.email!,
-            displayName: user.displayName || 'New User',
+            displayName: user.displayName || user.email?.split('@')[0] || 'New User',
             photoURL: user.photoURL || '',
             role: 'user',
             bookmarkedEvents: []
           };
+          await setDoc(userDocRef, newUserProfile);
           setUserProfile(newUserProfile);
         }
         setLoading(false);
-      }, () => {
+      }, (error) => {
+        console.error("Error fetching user profile:", error);
         setLoading(false);
       });
       
