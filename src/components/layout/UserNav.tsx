@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { LogOut, User as UserIcon } from "lucide-react";
+import { LogOut, User as UserIcon, Shield } from "lucide-react";
 
 export default function UserNav() {
   const { user, userProfile, loading, logout } = useAuth();
@@ -64,6 +64,12 @@ export default function UserNav() {
           <UserIcon className="mr-2 h-4 w-4" />
           <span>Profile</span>
         </DropdownMenuItem>
+        {userProfile?.role === 'admin' && (
+           <DropdownMenuItem>
+                <Shield className="mr-2 h-4 w-4" />
+                <span>Admin</span>
+           </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={logout}>
           <LogOut className="mr-2 h-4 w-4" />

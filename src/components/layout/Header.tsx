@@ -1,7 +1,25 @@
+
+"use client";
+
 import Link from 'next/link';
 import { CalendarDays, PlusCircle, Bookmark } from 'lucide-react';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import UserNav from './UserNav';
+import { useAuth } from '@/context/AuthContext';
+
+function CreateEventLink() {
+    const { userProfile } = useAuth();
+
+    if (userProfile?.role === 'admin') {
+        return (
+             <Link href="/create-event" className="flex items-center gap-2 transition-colors hover:text-primary">
+                <PlusCircle className="h-5 w-5" /> Create Event
+            </Link>
+        )
+    }
+    return null;
+}
+
 
 export default function Header() {
   return (
@@ -14,9 +32,7 @@ export default function Header() {
           </span>
         </Link>
         <nav className="hidden md:flex items-center space-x-6 text-sm font-medium">
-            <Link href="/create-event" className="flex items-center gap-2 transition-colors hover:text-primary">
-                <PlusCircle className="h-5 w-5" /> Create Event
-            </Link>
+            <CreateEventLink />
             <Link href="/saved-events" className="flex items-center gap-2 transition-colors hover:text-primary">
                 <Bookmark className="h-5 w-5" /> Saved Events
             </Link>

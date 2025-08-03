@@ -38,6 +38,9 @@ type AuthFormProps = {
   mode: "login" | "signup";
 };
 
+// A mock admin email for prototype purposes
+const ADMIN_EMAIL = "admin@localhorizon.com";
+
 export default function AuthForm({ mode }: AuthFormProps) {
   const router = useRouter();
   const { toast } = useToast();
@@ -80,7 +83,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
           uid: user.uid,
           email: user.email,
           displayName: user.email?.split('@')[0] || 'New User',
-          role: "user",
+          role: values.email === ADMIN_EMAIL ? "admin" : "user",
           bookmarkedEvents: [],
         });
       } else {
@@ -114,14 +117,15 @@ export default function AuthForm({ mode }: AuthFormProps) {
       const user = result.user;
 
       // Check if user exists in Firestore, if not, create a profile
-      const userDoc = await getDoc(doc(db, "users", user.uid));
+      const userDocRef = doc(db, "users", user.uid);
+      const userDoc = await getDoc(userDocRef);
       if (!userDoc.exists()) {
-        await setDoc(doc(db, "users", user.uid), {
+        await setDoc(userDocRef, {
           uid: user.uid,
           email: user.email,
           displayName: user.displayName || user.email?.split('@')[0],
           photoURL: user.photoURL,
-          role: "user",
+          role: user.email === ADMIN_EMAIL ? "admin" : "user",
           bookmarkedEvents: [],
         });
       }
@@ -145,7 +149,14 @@ export default function AuthForm({ mode }: AuthFormProps) {
     <Card className="w-full max-w-md mx-auto">
       <CardHeader className="text-center">
         <CardTitle className="text-2xl font-headline">{title}</CardTitle>
-        <CardDescription>{description}</CardDescription>
+        <CardDescription>
+          {description}
+          {mode === 'signup' && (
+            <p className="text-xs text-muted-foreground mt-2">
+              (Use <code className="p-1 bg-muted rounded-sm">{ADMIN_EMAIL}</code> to create an admin account)
+            </p>
+          )}
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">

@@ -6,7 +6,7 @@ import Image from "next/image";
 import { format } from "date-fns";
 import { Timestamp } from "firebase/firestore";
 import type { Event } from "@/lib/types";
-import { Calendar, MapPin, Tag, ArrowLeft, Ticket, Users } from "lucide-react";
+import { Calendar, MapPin, Tag, ArrowLeft, Ticket, Users, ShieldAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
 import CommentSection from "@/components/events/CommentSection";
 import { Separator } from "@/components/ui/separator";
+import { useAuth } from "@/context/AuthContext";
 
 // Mock data to simulate fetching from Firestore
 const MOCK_EVENTS: Event[] = [
@@ -108,6 +109,7 @@ type EventPageProps = {
 };
 
 export default function EventPage({ params }: EventPageProps) {
+  const { user, userProfile } = useAuth();
   const [event, setEvent] = useState<Event | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
@@ -157,6 +159,8 @@ export default function EventPage({ params }: EventPageProps) {
   if (!event) return null;
 
   const ticketsAvailable = event.ticketLimit - event.ticketsBooked;
+  const isUser = userProfile?.role === 'user';
+  const isAdmin = userProfile?.role === 'admin';
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -209,6 +213,7 @@ export default function EventPage({ params }: EventPageProps) {
                         )}
                     </div>
                     <div className="md:col-span-1">
+                      {user ? (
                         <Card className="bg-secondary/50">
                             <CardContent className="p-6">
                                 <h3 className="font-headline text-xl font-semibold mb-4">Book Your Spot</h3>
@@ -233,11 +238,31 @@ export default function EventPage({ params }: EventPageProps) {
                                         </span>
                                     </div>
                                 </div>
-                                <Button size="lg" className="w-full mt-6" disabled={ticketsAvailable <= 0}>
-                                    {ticketsAvailable > 0 ? "Book Now" : "Sold Out"}
+                                <Button size="lg" className="w-full mt-6" disabled={ticketsAvailable <= 0 || !isUser}>
+                                    {isAdmin && <ShieldAlert className="mr-2 h-4 w-4" />}
+                                    {isAdmin ? "Admin View" : (ticketsAvailable > 0 ? "Book Now" : "Sold Out")}
                                 </Button>
+                                {!isUser && !isAdmin && (
+                                  <p className="text-xs text-center mt-2 text-muted-foreground">
+                                      Login as a user to book.
+                                  </p>
+                                )}
+                                 {isAdmin && (
+                                  <p className="text-xs text-center mt-2 text-muted-foreground">
+                                      Admins cannot book tickets.
+                                  </p>
+                                )}
                             </CardContent>
                         </Card>
+                      ) : (
+                        <Card className="bg-secondary/50 text-center p-6">
+                           <h3 className="font-headline text-xl font-semibold mb-2">Join This Event!</h3>
+                           <p className="text-muted-foreground mb-4">Please log in to book your ticket and join the fun.</p>
+                           <Button asChild>
+                               <Link href="/login">Login to Book</Link>
+                           </Button>
+                        </Card>
+                      )}
                     </div>
                 </div>
             </div>
