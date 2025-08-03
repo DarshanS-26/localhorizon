@@ -7,6 +7,10 @@ import type { Event } from "@/lib/types";
 import EventCard from "./EventCard";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAuth } from "@/context/AuthContext";
+import { Button } from "../ui/button";
+import Link from "next/link";
+import { LogIn } from "lucide-react";
 
 // Mock data to simulate fetching from Firestore
 const MOCK_EVENTS: Event[] = [
@@ -101,17 +105,22 @@ type EventListClientProps = {
 };
 
 export default function EventListClient({ searchTerm = "" }: EventListClientProps) {
+  const { user, loading: authLoading } = useAuth();
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("all");
 
   useEffect(() => {
-    // Simulate fetching user location and then events
+    if (authLoading) return;
+
+    if (!user) {
+      setLoading(false);
+      setEvents([]);
+      return;
+    }
+
     const fetchEvents = async () => {
       setLoading(true);
-      // In a real app, you would use navigator.geolocation to get user's location
-      // and then query Firestore for nearby events.
-      // For now, we just use mock data with a delay.
       await new Promise(resolve => setTimeout(resolve, 1000));
       
       const filteredEvents = MOCK_EVENTS.filter(event => {
@@ -129,9 +138,37 @@ export default function EventListClient({ searchTerm = "" }: EventListClientProp
     };
 
     fetchEvents();
-  }, [filter, searchTerm]);
+  }, [filter, searchTerm, user, authLoading]);
 
   const categories = ["all", "music", "technology", "arts", "sports", "food"];
+
+  if (authLoading) {
+     return (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {Array.from({ length: 6 }).map((_, index) => (
+                <div key={index} className="space-y-4">
+                    <Skeleton className="h-48 w-full" />
+                    <Skeleton className="h-6 w-3/4" />
+                    <Skeleton className="h-4 w-1/2" />
+                    <Skeleton className="h-4 w-1/2" />
+                </div>
+            ))}
+        </div>
+      );
+  }
+
+  if (!user) {
+    return (
+        <div className="text-center py-20 text-muted-foreground bg-card rounded-lg flex flex-col items-center justify-center">
+            <LogIn className="w-16 h-16 mb-4 text-muted-foreground/50" />
+            <h3 className="text-xl font-semibold mb-2">Welcome to Local Horizon</h3>
+            <p className="mb-6">Please log in to discover amazing events happening near you.</p>
+             <Button asChild>
+                <Link href="/login">Login to Continue</Link>
+            </Button>
+        </div>
+    );
+  }
 
   return (
     <div>

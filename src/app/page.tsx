@@ -5,11 +5,11 @@ import { useState } from "react";
 import EventListClient from "@/components/events/EventListClient";
 import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import Link from "next/link";
+import { useAuth } from "@/context/AuthContext";
 
 export default function Home() {
   const [searchTerm, setSearchTerm] = useState("");
+  const { user, loading } = useAuth();
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -21,16 +21,18 @@ export default function Home() {
           <p className="text-lg md:text-xl text-muted-foreground mb-8">
             From community gatherings to can't-miss concerts, find what's happening just around the corner. What are you looking for?
           </p>
-          <div className="relative max-w-lg mx-auto">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-            <Input
-              type="search"
-              placeholder="Search for events by title, tag, or location..."
-              className="w-full pl-12 pr-4 py-6 text-base"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
+          { !loading && user && (
+            <div className="relative max-w-lg mx-auto">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                <Input
+                type="search"
+                placeholder="Search for events by title, tag, or location..."
+                className="w-full pl-12 pr-4 py-6 text-base"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                />
+            </div>
+          )}
         </div>
       </section>
 

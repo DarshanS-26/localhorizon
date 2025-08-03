@@ -6,7 +6,7 @@ import Image from "next/image";
 import { format } from "date-fns";
 import { Timestamp } from "firebase/firestore";
 import type { Event } from "@/lib/types";
-import { Calendar, MapPin, Tag, ArrowLeft, Ticket, Users, ShieldAlert } from "lucide-react";
+import { Calendar, MapPin, Tag, ArrowLeft, Ticket, Users, ShieldAlert, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -15,6 +15,7 @@ import Link from "next/link";
 import CommentSection from "@/components/events/CommentSection";
 import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/context/AuthContext";
+import { useRouter } from "next/navigation";
 
 // Mock data to simulate fetching from Firestore
 const MOCK_EVENTS: Event[] = [
@@ -109,12 +110,19 @@ type EventPageProps = {
 };
 
 export default function EventPage({ params }: EventPageProps) {
-  const { user, userProfile } = useAuth();
+  const { user, userProfile, loading: authLoading } = useAuth();
+  const router = useRouter();
   const [event, setEvent] = useState<Event | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
+    if (authLoading) return;
+    if (!user) {
+      router.push('/login');
+      return;
+    }
+
     const fetchEvent = async () => {
       setLoading(true);
       await new Promise(resolve => setTimeout(resolve, 500));
@@ -127,9 +135,9 @@ export default function EventPage({ params }: EventPageProps) {
       setLoading(false);
     };
     fetchEvent();
-  }, [params.id]);
+  }, [params.id, user, authLoading, router]);
 
-  if (loading) {
+  if (loading || authLoading) {
     return (
         <div className="container mx-auto px-4 py-8 max-w-4xl">
             <Skeleton className="h-10 w-48 mb-8" />
