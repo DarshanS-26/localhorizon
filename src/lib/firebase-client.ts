@@ -19,13 +19,14 @@ export const firebaseConfig = {
 
 // Initialize Firebase for client-side
 let app: FirebaseApp;
+// Check if Firebase has already been initialized
 if (getApps().length === 0) {
   app = initializeApp(firebaseConfig);
 } else {
   app = getApp();
 }
 
-const auth = getAuth(app);
-const db = getFirestore(app);
+const auth: Auth = getAuth(app);
+const db: Firestore = getFirestore(app);
 
 export { app, auth, db };

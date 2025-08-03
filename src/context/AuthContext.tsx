@@ -2,11 +2,13 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { onAuthStateChanged, User, signOut, Auth } from 'firebase/auth';
-import { doc, onSnapshot, Firestore } from 'firebase/firestore';
+import { onAuthStateChanged, User, signOut } from 'firebase/auth';
+import { doc, onSnapshot, Firestore, DocumentData } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase-client'; // Import initialized services
 import type { UserProfile } from '@/lib/types';
 import { useRouter } from 'next/navigation';
+import type { Auth } from 'firebase/auth';
+
 
 interface AuthContextType {
   user: User | null;
@@ -37,10 +39,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(user);
       if (user) {
         const userDocRef = doc(db, 'users', user.uid);
-        const unsubProfile = onSnapshot(userDocRef, (doc) => {
-            if (doc.exists()) {
-                setUserProfile(doc.data() as UserProfile);
+        const unsubProfile = onSnapshot(userDocRef, (docSnap) => {
+            if (docSnap.exists()) {
+                setUserProfile(docSnap.data() as UserProfile);
             } else {
+                // This case can happen if the user exists in Auth but not in Firestore
+                // For instance, if the Firestore document creation failed after signup.
                 setUserProfile(null);
             }
             setLoading(false);
