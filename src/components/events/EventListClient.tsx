@@ -23,7 +23,8 @@ export default function EventListClient({ searchTerm = "" }: EventListClientProp
   const [filter, setFilter] = useState("all");
 
   useEffect(() => {
-    if (authLoading) return;
+    // Wait for auth to be initialized and db to be available
+    if (authLoading || !db) return;
 
     if (!user) {
       setLoading(false);
@@ -36,9 +37,11 @@ export default function EventListClient({ searchTerm = "" }: EventListClientProp
       
       let eventsQuery = query(collection(db, "events"), orderBy("date", "asc"));
 
-      if (filter !== 'all') {
-          eventsQuery = query(eventsQuery, where("tags", "array-contains", filter));
-      }
+      // The filter logic needs to be adapted if categories are stored differently
+      // This is a placeholder for tag-based filtering.
+      // if (filter !== 'all') {
+      //     eventsQuery = query(eventsQuery, where("tags", "array-contains", filter));
+      // }
 
       const querySnapshot = await getDocs(eventsQuery);
       let fetchedEvents: Event[] = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Event));
@@ -47,9 +50,17 @@ export default function EventListClient({ searchTerm = "" }: EventListClientProp
         fetchedEvents = fetchedEvents.filter(event => 
             event.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
             event.location.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            event.tags.some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase()))
+            (event.tags && event.tags.some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase())))
         );
       }
+      
+      // Simple client-side category filter for demonstration
+      if (filter !== 'all') {
+        fetchedEvents = fetchedEvents.filter(event => 
+          event.tags && event.tags.some(tag => tag.toLowerCase() === filter.toLowerCase())
+        );
+      }
+
 
       setEvents(fetchedEvents);
       setLoading(false);
@@ -60,7 +71,9 @@ export default function EventListClient({ searchTerm = "" }: EventListClientProp
 
   const categories = ["all", "music", "technology", "arts", "sports", "food", "community", "festival", "conference"];
 
-  if (authLoading) {
+  const isLoading = authLoading || loading;
+
+  if (isLoading && !user) {
      return (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {Array.from({ length: 6 }).map((_, index) => (
@@ -104,7 +117,7 @@ export default function EventListClient({ searchTerm = "" }: EventListClientProp
                 </SelectContent>
             </Select>
         </div>
-      {loading ? (
+      {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {Array.from({ length: 6 }).map((_, index) => (
                 <div key={index} className="space-y-4">

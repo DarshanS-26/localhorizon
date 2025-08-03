@@ -202,7 +202,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
               </p>
             )}
           </div>
-          <Button type="submit" className="w-full" disabled={isLoading}>
+          <Button type="submit" className="w-full" disabled={isLoading || !auth}>
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {buttonText}
           </Button>
@@ -212,7 +212,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
           variant="outline"
           className="w-full"
           onClick={handleGoogleSignIn}
-          disabled={isGoogleLoading}
+          disabled={isGoogleLoading || !auth}
         >
           {isGoogleLoading ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />

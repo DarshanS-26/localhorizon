@@ -1,9 +1,9 @@
 
-"use client";
+// This file is intentionally left blank in this configuration.
+// Firebase initialization is now handled directly within AuthContext.tsx
+// to ensure it only runs on the client-side.
 
 import { initializeApp, getApps, getApp, FirebaseApp } from "firebase/app";
-import { getAuth, Auth } from "firebase/auth";
-import { getFirestore, Firestore } from "firebase/firestore";
 
 // Your web app's Firebase configuration
 // This is NOT sensitive data and can be publicly exposed.
@@ -17,16 +17,25 @@ export const firebaseConfig = {
 };
 
 
-// Initialize Firebase for client-side
 let app: FirebaseApp;
-// Check if Firebase has already been initialized
-if (getApps().length === 0) {
-  app = initializeApp(firebaseConfig);
-} else {
-  app = getApp();
+
+// Check if we are on the client side
+if (typeof window !== 'undefined') {
+  if (getApps().length === 0) {
+    app = initializeApp(firebaseConfig);
+  } else {
+    app = getApp();
+  }
 }
 
-const auth: Auth = getAuth(app);
-const db: Firestore = getFirestore(app);
+// It's okay to throw here if app is not initialized,
+// as this file should only be used in client components.
+function getFirebaseApp() {
+    // @ts-ignore
+    if (!app) {
+        throw new Error("Firebase has not been initialized. Please check your configuration.");
+    }
+    return app;
+}
 
-export { app, auth, db };
+export { getFirebaseApp };

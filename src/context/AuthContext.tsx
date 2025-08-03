@@ -2,21 +2,19 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { onAuthStateChanged, User, signOut } from 'firebase/auth';
-import { doc, onSnapshot, Firestore, DocumentData } from 'firebase/firestore';
-import { auth, db } from '@/lib/firebase-client'; // Import initialized services
+import { onAuthStateChanged, User, signOut, Auth, getAuth } from 'firebase/auth';
+import { doc, onSnapshot, Firestore, DocumentData, getFirestore } from 'firebase/firestore';
+import { getFirebaseApp } from '@/lib/firebase-client';
 import type { UserProfile } from '@/lib/types';
 import { useRouter } from 'next/navigation';
-import type { Auth } from 'firebase/auth';
-
 
 interface AuthContextType {
   user: User | null;
   userProfile: UserProfile | null;
   loading: boolean;
   logout: () => void;
-  auth: Auth;
-  db: Firestore;
+  auth: Auth | null;
+  db: Firestore | null;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -24,27 +22,33 @@ const AuthContext = createContext<AuthContextType>({
   userProfile: null,
   loading: true,
   logout: async () => {},
-  auth: auth,
-  db: db,
+  auth: null,
+  db: null,
 });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [auth, setAuth] = useState<Auth | null>(null);
+  const [db, setDb] = useState<Firestore | null>(null);
   const router = useRouter();
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
+    const app = getFirebaseApp();
+    const authInstance = getAuth(app);
+    const dbInstance = getFirestore(app);
+    setAuth(authInstance);
+    setDb(dbInstance);
+
+    const unsubscribe = onAuthStateChanged(authInstance, (user) => {
       setUser(user);
       if (user) {
-        const userDocRef = doc(db, 'users', user.uid);
+        const userDocRef = doc(dbInstance, 'users', user.uid);
         const unsubProfile = onSnapshot(userDocRef, (docSnap) => {
             if (docSnap.exists()) {
                 setUserProfile(docSnap.data() as UserProfile);
             } else {
-                // This case can happen if the user exists in Auth but not in Firestore
-                // For instance, if the Firestore document creation failed after signup.
                 setUserProfile(null);
             }
             setLoading(false);
@@ -60,6 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
   
   const logout = async () => {
+    if (!auth) return;
     try {
       await signOut(auth);
       router.push('/');
