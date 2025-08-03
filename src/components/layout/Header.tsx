@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import { UserNav } from '@/components/auth/UserNav';
 import { CalendarDays } from 'lucide-react';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
+import { Button } from '@/components/ui/button';
 
 export default function Header() {
   return (
@@ -16,7 +16,7 @@ export default function Header() {
         <div className="flex flex-1 items-center justify-end space-x-4">
           <nav className="flex items-center space-x-2">
             <ThemeToggle />
-            <UserNav />
+            <Button variant="outline" disabled>Login Disabled</Button>
           </nav>
         </div>
       </div>

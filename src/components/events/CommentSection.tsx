@@ -2,19 +2,12 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import * as z from 'zod';
 import { Timestamp } from 'firebase/firestore';
 import type { Comment } from '@/lib/types';
-import { useAuth } from '@/hooks/use-auth';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Form, FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form';
 import { formatDistanceToNow } from 'date-fns';
-import { Loader2, MessageSquare } from 'lucide-react';
+import { MessageSquare } from 'lucide-react';
 import Link from 'next/link';
 
 const MOCK_COMMENTS: Comment[] = [
@@ -47,50 +40,18 @@ const MOCK_COMMENTS: Comment[] = [
     },
 ];
 
-const commentSchema = z.object({
-  text: z.string().min(3, "Comment must be at least 3 characters").max(500, "Comment is too long"),
-});
-
 type CommentSectionProps = {
   eventId: string;
 };
 
 export default function CommentSection({ eventId }: CommentSectionProps) {
-  const { user, userProfile } = useAuth();
   const [comments, setComments] = useState<Comment[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
     // In a real app, this would be a Firestore real-time listener
     const eventComments = MOCK_COMMENTS.filter(c => c.eventId === eventId);
     setComments(eventComments);
   }, [eventId]);
-
-  const form = useForm<z.infer<typeof commentSchema>>({
-    resolver: zodResolver(commentSchema),
-    defaultValues: { text: "" },
-  });
-
-  async function onSubmit(values: z.infer<typeof commentSchema>) {
-    if (!user || !userProfile) return;
-    setIsLoading(true);
-
-    const newComment: Comment = {
-        id: `c${Date.now()}`,
-        eventId,
-        authorId: user.uid,
-        authorName: userProfile.displayName || 'Anonymous',
-        authorImage: userProfile.photoURL || '',
-        text: values.text,
-        timestamp: Timestamp.now(),
-    };
-
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    setComments(prev => [newComment, ...prev]);
-    form.reset();
-    setIsLoading(false);
-  }
 
   const getInitials = (name?: string | null) => {
     if (!name) return 'U';
@@ -100,44 +61,9 @@ export default function CommentSection({ eventId }: CommentSectionProps) {
   return (
     <Card>
       <CardContent className="p-6">
-        {user ? (
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="flex items-start space-x-4">
-                <Avatar>
-                    <AvatarImage src={userProfile?.photoURL ?? ''} />
-                    <AvatarFallback>{getInitials(userProfile?.displayName)}</AvatarFallback>
-                </Avatar>
-              <div className="flex-1 space-y-2">
-                <FormField
-                    control={form.control}
-                    name="text"
-                    render={({ field }) => (
-                        <FormItem>
-                            <FormControl>
-                                <Textarea
-                                placeholder="Add a comment..."
-                                className="w-full"
-                                {...field}
-                                />
-                            </FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    )}
-                />
-                 <div className="flex justify-end">
-                    <Button type="submit" disabled={isLoading}>
-                        {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        Post Comment
-                    </Button>
-                </div>
-              </div>
-            </form>
-          </Form>
-        ) : (
-          <div className="text-center text-muted-foreground p-4 border rounded-md">
-            <p><Link href="/login" className="text-primary underline">Log in</Link> or <Link href="/signup" className="text-primary underline">sign up</Link> to join the conversation.</p>
-          </div>
-        )}
+        <div className="text-center text-muted-foreground p-4 border rounded-md">
+            <p>Commenting is temporarily disabled. Please check back later!</p>
+        </div>
 
         <div className="mt-8 space-y-6">
             {comments.length > 0 ? (

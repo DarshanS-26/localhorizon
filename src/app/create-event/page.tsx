@@ -6,7 +6,6 @@ import * as z from "zod";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Timestamp, GeoPoint } from 'firebase/firestore';
-import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -31,7 +30,6 @@ const eventSchema = z.object({
 });
 
 export default function CreateEventPage() {
-  const { user, userProfile, loading: authLoading } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
   const [tags, setTags] = useState<string[]>([]);
@@ -66,7 +64,7 @@ export default function CreateEventPage() {
     // In a real app, this would be a server action to write to Firestore
     console.log({
       ...values,
-      createdBy: user?.uid,
+      createdBy: 'anonymous', // User is no longer tracked
       createdAt: Timestamp.now(),
       // In a real app, you'd convert location to a GeoPoint
       coordinates: new GeoPoint(0,0), 
@@ -81,15 +79,6 @@ export default function CreateEventPage() {
     });
     setIsLoading(false);
     router.push("/");
-  }
-
-  if (authLoading) {
-    return <div className="text-center p-10">Loading...</div>;
-  }
-
-  if (!user || userProfile?.role !== 'admin') {
-     router.push('/login');
-     return <div className="text-center p-10">Redirecting to login...</div>;
   }
 
   return (

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import {
   Card,
   CardContent,
@@ -6,8 +5,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import AuthForm from "@/components/auth/AuthForm";
-import { CalendarDays } from "lucide-react";
+import { DoorClosed } from "lucide-react";
 
 export default function LoginPage() {
   return (
@@ -15,21 +13,17 @@ export default function LoginPage() {
       <Card className="w-full max-w-md mx-auto">
         <CardHeader className="text-center">
           <div className="flex justify-center items-center mb-4">
-            <CalendarDays className="h-8 w-8 text-primary" />
+            <DoorClosed className="h-8 w-8 text-primary" />
           </div>
-          <CardTitle className="text-2xl font-headline">Welcome Back</CardTitle>
+          <CardTitle className="text-2xl font-headline">Login Temporarily Disabled</CardTitle>
           <CardDescription>
-            Sign in to continue to Local Horizon
+            We are currently working on our authentication system. Please check back later.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <AuthForm mode="login" />
-          <div className="mt-4 text-center text-sm">
-            Don&apos;t have an account?{" "}
-            <Link href="/signup" className="underline">
-              Sign up
-            </Link>
-          </div>
+           <div className="text-center text-sm text-muted-foreground">
+              We apologize for the inconvenience.
+            </div>
         </CardContent>
       </Card>
     </div>
