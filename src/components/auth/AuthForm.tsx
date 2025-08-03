@@ -10,8 +10,9 @@ import {
   signInWithEmailAndPassword,
   GoogleAuthProvider,
   signInWithPopup,
+  User,
 } from "firebase/auth";
-import { doc, setDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,6 +26,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
+import type { UserProfile } from "@/lib/types";
 
 const formSchema = z.object({
   email: z.string().email({ message: "Invalid email address." }),
@@ -49,40 +51,61 @@ export default function AuthForm({ mode }: AuthFormProps) {
       password: "",
     },
   });
+  
+  const handleSuccess = (user: User) => {
+    toast({ title: mode === 'login' ? "Signed in successfully!" : "Account created successfully!" });
+    router.push("/");
+    router.refresh(); // Force a refresh to update auth state
+  }
 
-  async function onSubmit(values: z.infer<typeof formSchema>) {
-    setIsLoading(true);
-    try {
-      if (mode === "signup") {
-        const userCredential = await createUserWithEmailAndPassword(
-          auth,
-          values.email,
-          values.password
-        );
-        const user = userCredential.user;
-        await setDoc(doc(db, "users", user.uid), {
-          uid: user.uid,
-          email: user.email,
-          displayName: user.email?.split('@')[0],
-          role: 'user',
-          bookmarkedEvents: []
-        });
-        toast({ title: "Account created successfully!" });
-      } else {
-        await signInWithEmailAndPassword(
-          auth,
-          values.email,
-          values.password
-        );
-        toast({ title: "Signed in successfully!" });
-      }
-      router.push("/");
-    } catch (error: any) {
-      toast({
+  const handleError = (error: any) => {
+    toast({
         title: "Authentication failed",
         description: error.message,
         variant: "destructive",
       });
+  }
+  
+  const manageUserProfile = async (user: User) => {
+    const userDocRef = doc(db, "users", user.uid);
+    const docSnap = await getDoc(userDocRef);
+
+    if (!docSnap.exists()) {
+      // Document doesn't exist, create it
+      const newUserProfile: UserProfile = {
+        uid: user.uid,
+        email: user.email!,
+        displayName: user.displayName || user.email?.split('@')[0] || 'New User',
+        photoURL: user.photoURL || '',
+        role: 'user', // Default role
+        bookmarkedEvents: []
+      };
+      await setDoc(userDocRef, newUserProfile);
+    }
+  };
+
+
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    setIsLoading(true);
+    try {
+      let userCredential;
+      if (mode === "signup") {
+        userCredential = await createUserWithEmailAndPassword(
+          auth,
+          values.email,
+          values.password
+        );
+        await manageUserProfile(userCredential.user);
+      } else {
+        userCredential = await signInWithEmailAndPassword(
+          auth,
+          values.email,
+          values.password
+        );
+      }
+      handleSuccess(userCredential.user);
+    } catch (error: any) {
+      handleError(error);
     } finally {
       setIsLoading(false);
     }
@@ -94,25 +117,10 @@ export default function AuthForm({ mode }: AuthFormProps) {
     try {
       const result = await signInWithPopup(auth, provider);
       const user = result.user;
-
-      // Create user profile in Firestore if it's a new user
-      const userDocRef = doc(db, 'users', user.uid);
-      await setDoc(userDocRef, {
-        uid: user.uid,
-        email: user.email,
-        displayName: user.displayName,
-        photoURL: user.photoURL,
-        role: 'user',
-      }, { merge: true });
-
-      toast({ title: "Signed in with Google successfully!" });
-      router.push("/");
+      await manageUserProfile(user);
+      handleSuccess(user);
     } catch (error: any) {
-      toast({
-        title: "Google Sign-In failed",
-        description: error.message,
-        variant: "destructive",
-      });
+      handleError(error);
     } finally {
       setIsLoading(false);
     }
