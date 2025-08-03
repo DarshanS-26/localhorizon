@@ -3,7 +3,7 @@
 import React, { createContext, useState, useEffect, ReactNode } from 'react';
 import type { User } from 'firebase/auth';
 import { onAuthStateChanged } from 'firebase/auth';
-import { doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { doc, onSnapshot } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import type { UserProfile } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -14,7 +14,11 @@ interface AuthContextType {
   loading: boolean;
 }
 
-export const AuthContext = createContext<AuthContextType | undefined>(undefined);
+export const AuthContext = createContext<AuthContextType>({
+    user: null,
+    userProfile: null,
+    loading: true,
+});
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -22,44 +26,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
-      setUser(user);
-      if (!user) {
-        setUserProfile(null);
-        setLoading(false);
-      }
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+        setLoading(true);
+        setUser(user);
+        if (!user) {
+            setUserProfile(null);
+            setLoading(false);
+        }
     });
-
-    return () => unsubscribeAuth();
+    return () => unsubscribe();
   }, []);
 
   useEffect(() => {
+    let unsubscribeProfile: () => void = () => {};
     if (user) {
-      const userDocRef = doc(db, 'users', user.uid);
-      const unsubscribeProfile = onSnapshot(userDocRef, async (docSnapshot) => {
-        if (docSnapshot.exists()) {
-          setUserProfile(docSnapshot.data() as UserProfile);
-        } else {
-          // If the user profile doesn't exist, create it.
-          const newUserProfile: UserProfile = {
-            uid: user.uid,
-            email: user.email!,
-            displayName: user.displayName || user.email?.split('@')[0] || 'New User',
-            photoURL: user.photoURL || '',
-            role: 'user',
-            bookmarkedEvents: []
-          };
-          await setDoc(userDocRef, newUserProfile);
-          setUserProfile(newUserProfile);
-        }
+        const userDocRef = doc(db, 'users', user.uid);
+        unsubscribeProfile = onSnapshot(userDocRef, (docSnapshot) => {
+            if (docSnapshot.exists()) {
+                setUserProfile(docSnapshot.data() as UserProfile);
+            }
+            setLoading(false);
+        }, (error) => {
+            console.error("Error fetching user profile:", error);
+            setLoading(false);
+        });
+    } else {
         setLoading(false);
-      }, (error) => {
-        console.error("Error fetching user profile:", error);
-        setLoading(false);
-      });
-      
-      return () => unsubscribeProfile();
     }
+    
+    return () => unsubscribeProfile();
   }, [user]);
 
   if (loading) {

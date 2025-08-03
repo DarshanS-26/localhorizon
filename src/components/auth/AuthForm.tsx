@@ -52,20 +52,6 @@ export default function AuthForm({ mode }: AuthFormProps) {
     },
   });
   
-  const handleSuccess = (user: User) => {
-    toast({ title: mode === 'login' ? "Signed in successfully!" : "Account created successfully!" });
-    router.push("/");
-    router.refresh(); // Force a refresh to update auth state
-  }
-
-  const handleError = (error: any) => {
-    toast({
-        title: "Authentication failed",
-        description: error.message,
-        variant: "destructive",
-      });
-  }
-  
   const manageUserProfile = async (user: User) => {
     const userDocRef = doc(db, "users", user.uid);
     const docSnap = await getDoc(userDocRef);
@@ -76,7 +62,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
         uid: user.uid,
         email: user.email!,
         displayName: user.displayName || user.email?.split('@')[0] || 'New User',
-        photoURL: user.photoURL || '',
+        photoURL: user.photoURL || `https://placehold.co/100x100.png?text=${user.email?.[0].toUpperCase()}`,
         role: 'user', // Default role
         bookmarkedEvents: []
       };
@@ -84,6 +70,19 @@ export default function AuthForm({ mode }: AuthFormProps) {
     }
   };
 
+  const handleSuccess = (user: User) => {
+    toast({ title: mode === 'login' ? "Signed in successfully!" : "Account created successfully!" });
+    router.push("/");
+  }
+
+  const handleError = (error: any) => {
+    console.error("Authentication Error:", error);
+    toast({
+        title: "Authentication failed",
+        description: error.message,
+        variant: "destructive",
+      });
+  }
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
@@ -116,9 +115,8 @@ export default function AuthForm({ mode }: AuthFormProps) {
     const provider = new GoogleAuthProvider();
     try {
       const result = await signInWithPopup(auth, provider);
-      const user = result.user;
-      await manageUserProfile(user);
-      handleSuccess(user);
+      await manageUserProfile(result.user);
+      handleSuccess(result.user);
     } catch (error: any) {
       handleError(error);
     } finally {
