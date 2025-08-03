@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 
 // Mock data to simulate fetching from Firestore
-const MOCK_EVENTS: (Omit<Event, 'id'> & { id: string })[] = [
+const MOCK_EVENTS: Event[] = [
   {
     id: "1",
     title: "Summer Music Festival",
@@ -18,6 +18,11 @@ const MOCK_EVENTS: (Omit<Event, 'id'> & { id: string })[] = [
     location: "Central Park, New York, NY",
     imageUrl: "https://placehold.co/600x400.png",
     tags: ["Music", "Outdoor", "Festival"],
+    createdBy: "admin1",
+    createdAt: Timestamp.now(),
+    ticketPrice: 75,
+    ticketLimit: 500,
+    ticketsBooked: 125,
   },
   {
     id: "2",
@@ -27,6 +32,11 @@ const MOCK_EVENTS: (Omit<Event, 'id'> & { id: string })[] = [
     location: "Moscone Center, San Francisco, CA",
     imageUrl: "https://placehold.co/600x400.png",
     tags: ["Technology", "Conference", "Networking"],
+    createdBy: "admin2",
+    createdAt: Timestamp.now(),
+    ticketPrice: 299,
+    ticketLimit: 1000,
+    ticketsBooked: 450,
   },
   {
     id: "3",
@@ -36,6 +46,11 @@ const MOCK_EVENTS: (Omit<Event, 'id'> & { id: string })[] = [
     location: "Downtown Art Gallery",
     imageUrl: "https://placehold.co/600x400.png",
     tags: ["Arts", "Exhibition", "Community"],
+    createdBy: "admin1",
+    createdAt: Timestamp.now(),
+    ticketPrice: 0,
+    ticketLimit: 200,
+    ticketsBooked: 88,
   },
   {
     id: "4",
@@ -45,6 +60,11 @@ const MOCK_EVENTS: (Omit<Event, 'id'> & { id: string })[] = [
     location: "Riverside Park",
     imageUrl: "https://placehold.co/600x400.png",
     tags: ["Sports", "Charity", "Health"],
+    createdBy: "admin3",
+    createdAt: Timestamp.now(),
+    ticketPrice: 25,
+    ticketLimit: 1500,
+    ticketsBooked: 980,
   },
    {
     id: "5",
@@ -54,6 +74,11 @@ const MOCK_EVENTS: (Omit<Event, 'id'> & { id: string })[] = [
     location: "Exhibition Hall",
     imageUrl: "https://placehold.co/600x400.png",
     tags: ["Food", "Community", "Family"],
+    createdBy: "admin2",
+    createdAt: Timestamp.now(),
+    ticketPrice: 50,
+    ticketLimit: 800,
+    ticketsBooked: 750,
   },
   {
     id: "6",
@@ -63,6 +88,11 @@ const MOCK_EVENTS: (Omit<Event, 'id'> & { id: string })[] = [
     location: "Community Green",
     imageUrl: "https://placehold.co/600x400.png",
     tags: ["Movie", "Outdoor", "Community"],
+    createdBy: "admin1",
+    createdAt: Timestamp.now(),
+    ticketPrice: 10,
+    ticketLimit: 300,
+    ticketsBooked: 295,
   },
 ];
 

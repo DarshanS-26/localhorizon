@@ -20,6 +20,9 @@ export interface Event {
   createdBy: string;
   createdAt: Timestamp;
   tags: string[];
+  ticketPrice: number;
+  ticketLimit: number;
+  ticketsBooked: number;
 }
 
 export interface Comment {
@@ -30,4 +33,15 @@ export interface Comment {
   authorName: string;
   authorImage?: string;
   timestamp: Timestamp;
+}
+
+export interface Booking {
+    id: string;
+    userId: string;
+    eventId: string;
+    email: string;
+    quantity: number;
+    amountPaid: number;
+    paymentStatus: 'pending' | 'success' | 'failed';
+    timestamp: Timestamp;
 }

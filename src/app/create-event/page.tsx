@@ -27,6 +27,8 @@ const eventSchema = z.object({
   location: z.string().min(3, "Location is required"),
   imageUrl: z.string().url("Must be a valid URL").optional(),
   tags: z.array(z.string()).min(1, "At least one tag is required"),
+  ticketPrice: z.coerce.number().min(0, "Price must be a positive number"),
+  ticketLimit: z.coerce.number().int().min(1, "Ticket limit must be at least 1"),
 });
 
 export default function CreateEventPage() {
@@ -42,6 +44,8 @@ export default function CreateEventPage() {
       description: "",
       location: "",
       tags: [],
+      ticketPrice: 0,
+      ticketLimit: 100,
     },
   });
 
@@ -64,6 +68,7 @@ export default function CreateEventPage() {
     // In a real app, this would be a server action to write to Firestore
     console.log({
       ...values,
+      ticketsBooked: 0,
       createdBy: 'anonymous', // User is no longer tracked
       createdAt: Timestamp.now(),
       // In a real app, you'd convert location to a GeoPoint
@@ -157,6 +162,20 @@ export default function CreateEventPage() {
                 {form.formState.errors.location && <p className="text-sm text-destructive">{form.formState.errors.location.message}</p>}
               </div>
             </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="space-y-2">
+                    <Label htmlFor="ticketPrice">Ticket Price ($)</Label>
+                    <Input id="ticketPrice" type="number" {...form.register("ticketPrice")} placeholder="e.g. 25" />
+                    {form.formState.errors.ticketPrice && <p className="text-sm text-destructive">{form.formState.errors.ticketPrice.message}</p>}
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="ticketLimit">Ticket Limit</Label>
+                    <Input id="ticketLimit" type="number" {...form.register("ticketLimit")} placeholder="e.g. 100" />
+                    {form.formState.errors.ticketLimit && <p className="text-sm text-destructive">{form.formState.errors.ticketLimit.message}</p>}
+                </div>
+            </div>
+
 
             <div className="space-y-2">
                 <Label>Event Image</Label>
