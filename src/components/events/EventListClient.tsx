@@ -1,0 +1,138 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { Timestamp } from "firebase/firestore";
+import type { Event } from "@/lib/types";
+import EventCard from "./EventCard";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+
+// Mock data to simulate fetching from Firestore
+const MOCK_EVENTS: (Omit<Event, 'id'> & { id: string })[] = [
+  {
+    id: "1",
+    title: "Summer Music Festival",
+    description: "A fantastic weekend of live music from various artists.",
+    date: Timestamp.fromDate(new Date("2024-08-15T18:00:00")),
+    location: "Central Park, New York, NY",
+    imageUrl: "https://placehold.co/600x400.png",
+    tags: ["Music", "Outdoor", "Festival"],
+  },
+  {
+    id: "2",
+    title: "Tech Conference 2024",
+    description: "The biggest tech conference of the year.",
+    date: Timestamp.fromDate(new Date("2024-09-10T09:00:00")),
+    location: "Moscone Center, San Francisco, CA",
+    imageUrl: "https://placehold.co/600x400.png",
+    tags: ["Technology", "Conference", "Networking"],
+  },
+  {
+    id: "3",
+    title: "Local Art Exhibition",
+    description: "Featuring works from talented local artists.",
+    date: Timestamp.fromDate(new Date("2024-07-20T11:00:00")),
+    location: "Downtown Art Gallery",
+    imageUrl: "https://placehold.co/600x400.png",
+    tags: ["Arts", "Exhibition", "Community"],
+  },
+  {
+    id: "4",
+    title: "Charity 5K Run",
+    description: "Run for a good cause!",
+    date: Timestamp.fromDate(new Date("2024-08-03T08:00:00")),
+    location: "Riverside Park",
+    imageUrl: "https://placehold.co/600x400.png",
+    tags: ["Sports", "Charity", "Health"],
+  },
+   {
+    id: "5",
+    title: "Gourmet Food Fair",
+    description: "Taste the best food from local and international chefs.",
+    date: Timestamp.fromDate(new Date("2024-09-01T12:00:00")),
+    location: "Exhibition Hall",
+    imageUrl: "https://placehold.co/600x400.png",
+    tags: ["Food", "Community", "Family"],
+  },
+  {
+    id: "6",
+    title: "Outdoor Movie Night: Classic Cinema",
+    description: "Watch a classic movie under the stars.",
+    date: Timestamp.fromDate(new Date("2024-07-25T20:30:00")),
+    location: "Community Green",
+    imageUrl: "https://placehold.co/600x400.png",
+    tags: ["Movie", "Outdoor", "Community"],
+  },
+];
+
+
+export default function EventListClient() {
+  const [events, setEvents] = useState<Event[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState("all");
+
+  useEffect(() => {
+    // Simulate fetching user location and then events
+    const fetchEvents = async () => {
+      setLoading(true);
+      // In a real app, you would use navigator.geolocation to get user's location
+      // and then query Firestore for nearby events.
+      // For now, we just use mock data with a delay.
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      const filteredEvents = MOCK_EVENTS.filter(event => {
+        if (filter === 'all') return true;
+        return event.tags.map(t => t.toLowerCase()).includes(filter);
+      });
+
+      setEvents(filteredEvents as Event[]);
+      setLoading(false);
+    };
+
+    fetchEvents();
+  }, [filter]);
+
+  const categories = ["all", "music", "technology", "arts", "sports", "food"];
+
+  return (
+    <div>
+        <div className="mb-8 flex justify-end">
+            <Select onValueChange={setFilter} defaultValue="all">
+                <SelectTrigger className="w-[180px]">
+                    <SelectValue placeholder="Filter by category" />
+                </SelectTrigger>
+                <SelectContent>
+                    {categories.map(category => (
+                        <SelectItem key={category} value={category}>
+                            {category.charAt(0).toUpperCase() + category.slice(1)}
+                        </SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+        </div>
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {Array.from({ length: 6 }).map((_, index) => (
+                <div key={index} className="space-y-4">
+                    <Skeleton className="h-48 w-full" />
+                    <Skeleton className="h-6 w-3/4" />
+                    <Skeleton className="h-4 w-1/2" />
+                    <Skeleton className="h-4 w-1/2" />
+                </div>
+            ))}
+        </div>
+      ) : events.length > 0 ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          {events.map((event) => (
+            <EventCard key={event.id} event={event} />
+          ))}
+        </div>
+      ) : (
+        <div className="text-center py-16 text-muted-foreground bg-card rounded-lg">
+            <h3 className="text-xl font-semibold mb-2">No Events Found</h3>
+            <p>Try adjusting your filters or checking back later.</p>
+        </div>
+      )}
+    </div>
+  );
+}
