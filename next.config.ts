@@ -1,3 +1,4 @@
+
 import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
@@ -18,6 +19,9 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  publicRuntimeConfig: {
+    firebaseApiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  }
 };
 
-export default nextConfig;
+export
