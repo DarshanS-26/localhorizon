@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { onAuthStateChanged, User, signOut } from 'firebase/auth';
 import { doc, getDoc, onSnapshot } from 'firebase/firestore';
-import { auth, db, initializeFirebase } from '@/lib/firebase';
+import { auth, db } from '@/lib/firebase';
 import type { UserProfile } from '@/lib/types';
 import { useRouter } from 'next/navigation';
 
@@ -28,7 +28,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
 
   useEffect(() => {
-    initializeFirebase(); // Ensure firebase is initialized on client
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       setUser(user);
       if (user) {
@@ -37,7 +36,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             if (doc.exists()) {
                 setUserProfile(doc.data() as UserProfile);
             } else {
-                // This could happen if a user is created in Auth but not in Firestore
                 setUserProfile(null);
             }
             setLoading(false);
