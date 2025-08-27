@@ -3,13 +3,13 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { collection, query, onSnapshot, doc, deleteDoc, orderBy } from "firebase/firestore";
+import { collection, query, onSnapshot, doc, deleteDoc } from "firebase/firestore";
 import { useAuth } from "@/context/AuthContext";
 import type { Event } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { MoreHorizontal, PlusCircle, Trash2, Edit, ExternalLink, Loader2, ShieldAlert } from "lucide-react";
+import { MoreHorizontal, PlusCircle, Trash2, Edit, ExternalLink, Loader2 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -41,8 +41,6 @@ export default function AdminDashboard() {
   useEffect(() => {
     if (!db) return;
     setLoading(true);
-    // Removing order by to prevent firestore index error.
-    // For sorted queries, a composite index must be created in Firestore.
     const eventsQuery = query(collection(db, "events"));
     const unsubscribe = onSnapshot(eventsQuery, (snapshot) => {
       const eventData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Event));
@@ -50,7 +48,7 @@ export default function AdminDashboard() {
       setLoading(false);
     }, (error) => {
       console.error("Error fetching events:", error);
-      toast({ title: "Error", description: "Could not fetch events. Firestore rules might be denying access or an index is required.", variant: "destructive" });
+      toast({ title: "Error", description: "Could not fetch events. Firestore rules might be denying access.", variant: "destructive" });
       setLoading(false);
     });
 

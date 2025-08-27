@@ -4,7 +4,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import type { User } from 'firebase/auth';
 import { onAuthStateChanged, signOut, type Auth } from 'firebase/auth';
-import { doc, onSnapshot, type Firestore, DocumentData } from 'firebase/firestore';
+import { doc, onSnapshot, type Firestore } from 'firebase/firestore';
 import { getAuthInstance, getFirestoreInstance } from '@/lib/firebase-client';
 import type { UserProfile } from '@/lib/types';
 import { useRouter } from 'next/navigation';
@@ -41,26 +41,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setFirebaseAuth(auth);
     setFirebaseDb(db);
 
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setUser(user);
+    const unsubscribeAuth = onAuthStateChanged(auth, async (user) => {
+      setLoading(true);
       if (user) {
+        setUser(user);
         const userDocRef = doc(db, 'users', user.uid);
-        const unsubProfile = onSnapshot(userDocRef, (docSnap) => {
+        const unsubscribeProfile = onSnapshot(userDocRef, (docSnap) => {
             if (docSnap.exists()) {
-                setUserProfile(docSnap.data() as UserProfile);
+                const profile = docSnap.data() as UserProfile;
+                setUserProfile(profile);
             } else {
+                // This might happen on first login if doc creation is slow
                 setUserProfile(null);
             }
             setLoading(false);
+        }, (error) => {
+            console.error("Error fetching user profile:", error);
+            setUserProfile(null);
+            setLoading(false);
         });
-        return () => unsubProfile();
+        return () => unsubscribeProfile();
       } else {
+        setUser(null);
         setUserProfile(null);
         setLoading(false);
       }
     });
 
-    return () => unsubscribe();
+    return () => unsubscribeAuth();
   }, []);
   
   const logout = async () => {
