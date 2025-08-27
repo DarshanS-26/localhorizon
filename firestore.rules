@@ -1,4 +1,3 @@
-
 rules_version = '2';
 
 service cloud.firestore {
@@ -6,33 +5,38 @@ service cloud.firestore {
 
     // Helper function to check for admin role
     function isAdmin() {
-      // Get the user's profile from the 'users' collection
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      return request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
     // Rules for the 'users' collection
     match /users/{userId} {
-      // Anyone can create their own user document (on signup)
+      // Any authenticated user can read any user's profile
+      allow read: if request.auth != null;
+      // A user can only create their own profile document
       allow create: if request.auth.uid == userId;
-      // Only the authenticated owner can read or update their own profile
-      allow read, update: if request.auth.uid == userId;
+      // A user can only update their own profile document
+      allow update: if request.auth.uid == userId;
+      // Deleting user profiles is not allowed
+      allow delete: if false;
     }
 
     // Rules for the 'events' collection
     match /events/{eventId} {
-      // Any authenticated user can read events
-      allow read: if request.auth.uid != null;
-      // Only users with the 'admin' role can create, update, or delete events
-      allow create, update, delete: if isAdmin();
+      // Admins have full access to create, read, update, and delete events.
+      allow read, write: if isAdmin();
+      
+      // Non-admin authenticated users can only read events.
+      // This is separated to ensure admins get full write access above.
+      allow get, list: if request.auth != null;
     }
-    
-    // Rules for 'comments' subcollection
+
+    // Rules for comments subcollection
     match /events/{eventId}/comments/{commentId} {
         // Any authenticated user can read comments
-        allow read: if request.auth.uid != null;
-        // Any authenticated user can create a comment
-        allow create: if request.auth.uid != null;
-        // Only the author of the comment can update or delete it
+        allow read: if request.auth != null;
+        // Any authenticated user can create comments
+        allow create: if request.auth != null;
+        // Users can only update/delete their own comments
         allow update, delete: if request.auth.uid == resource.data.authorId;
     }
   }
