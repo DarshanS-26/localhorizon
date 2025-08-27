@@ -12,7 +12,7 @@ import {
   GoogleAuthProvider,
   signInWithPopup,
 } from "firebase/auth";
-import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
+import { doc, setDoc, getDoc, serverTimestamp, updateDoc } from "firebase/firestore";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -74,6 +74,20 @@ export default function AuthForm({ mode }: AuthFormProps) {
       : "Already have an account?";
   const linkHref = mode === "login" ? "/signup" : "/login";
   
+  const updateUserRole = async (uid: string, email: string) => {
+      if (!db) return;
+      const userDocRef = doc(db, "users", uid);
+      const role = email.endsWith('@localhorizon.com') ? "admin" : "user";
+      
+      const userDoc = await getDoc(userDocRef);
+      if (userDoc.exists()) {
+          const currentRole = userDoc.data().role;
+          if (currentRole !== role) {
+              await updateDoc(userDocRef, { role: role });
+          }
+      }
+  };
+
   async function onSubmit(values: z.infer<typeof formSchema>) {
     if (!auth || !db) {
         toast({ title: "Error", description: "Authentication service is not ready. Please try again.", variant: "destructive" });
@@ -102,12 +116,15 @@ export default function AuthForm({ mode }: AuthFormProps) {
             title: 'Account created!',
             description: `Welcome to Local Horizon!`,
         });
-      } else {
-        await signInWithEmailAndPassword(
+      } else { // Login mode
+        const userCredential = await signInWithEmailAndPassword(
           auth,
           values.email,
           values.password
         );
+        // Check and update role on login
+        await updateUserRole(userCredential.user.uid, values.email);
+
          toast({
             title: 'Logged in successfully!',
             description: `Welcome back!`,
@@ -135,12 +152,13 @@ export default function AuthForm({ mode }: AuthFormProps) {
       const provider = new GoogleAuthProvider();
       const result = await signInWithPopup(auth, provider);
       const user = result.user;
+      const userEmail = user.email || "";
 
       const userDocRef = doc(db, "users", user.uid);
       const userDoc = await getDoc(userDocRef);
+      const role = userEmail.endsWith('@localhorizon.com') ? "admin" : "user";
       
       if (!userDoc.exists()) {
-        const role = user.email?.endsWith('@localhorizon.com') ? "admin" : "user";
         await setDoc(userDocRef, {
           uid: user.uid,
           email: user.email,
@@ -150,6 +168,11 @@ export default function AuthForm({ mode }: AuthFormProps) {
           createdAt: serverTimestamp(),
           bookmarkedEvents: [],
         });
+      } else {
+         // If user exists, check and update their role
+         if (userDoc.data().role !== role) {
+             await updateDoc(userDocRef, { role: role });
+         }
       }
 
       toast({
