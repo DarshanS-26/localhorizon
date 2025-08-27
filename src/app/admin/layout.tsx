@@ -15,14 +15,13 @@ export default function AdminLayout({
   const router = useRouter();
 
   useEffect(() => {
-    if (!loading) {
-      if (!userProfile) {
-        // Not logged in or profile not loaded, redirect to home
-        router.replace('/');
-      } else if (userProfile.role !== 'admin') {
-        // Logged in, but not an admin
-        router.replace('/');
-      }
+    if (loading) {
+      return; // Do nothing while loading
+    }
+    if (!userProfile) {
+      router.replace('/login');
+    } else if (userProfile.role !== 'admin') {
+      router.replace('/');
     }
   }, [userProfile, loading, router]);
 
@@ -35,20 +34,18 @@ export default function AdminLayout({
     );
   }
 
-  if (userProfile?.role !== 'admin') {
-    // This state will be shown briefly before the redirect happens.
-    // Or if the logic somehow fails, it provides a clear message.
-    return (
-        <div className="flex flex-col items-center justify-center min-h-screen p-4 text-center">
-            <ShieldAlert className="h-16 w-16 text-destructive mb-4" />
-            <h1 className="text-3xl font-bold">Access Denied</h1>
-            <p className="mt-2 text-muted-foreground">
-                You do not have permission to view this page. Redirecting...
-            </p>
-      </div>
-    )
+  if (userProfile?.role === 'admin') {
+    return <>{children}</>;
   }
 
-  // If loading is false and user is an admin, render the children
-  return <>{children}</>;
+  // This state will be shown briefly before the redirect happens.
+  return (
+      <div className="flex flex-col items-center justify-center min-h-screen p-4 text-center">
+          <ShieldAlert className="h-16 w-16 text-destructive mb-4" />
+          <h1 className="text-3xl font-bold">Access Denied</h1>
+          <p className="mt-2 text-muted-foreground">
+              You do not have permission to view this page. Redirecting...
+          </p>
+    </div>
+  )
 }

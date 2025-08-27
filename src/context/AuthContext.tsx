@@ -42,15 +42,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setFirebaseDb(db);
 
     const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
-      setUser(user);
+      setLoading(true);
       if (user) {
-        // User is signed in, now fetch their profile
+        setUser(user);
         const userDocRef = doc(db, 'users', user.uid);
         const unsubscribeProfile = onSnapshot(userDocRef, (docSnap) => {
           if (docSnap.exists()) {
             setUserProfile(docSnap.data() as UserProfile);
           } else {
-            // This case might happen if the user doc hasn't been created yet
             setUserProfile(null);
           }
           setLoading(false);
@@ -62,7 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         
         return () => unsubscribeProfile();
       } else {
-        // User is signed out
+        setUser(null);
         setUserProfile(null);
         setLoading(false);
       }
@@ -90,7 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     db: firebaseDb,
   };
 
-  return <AuthContext.Provider value={value}>{!loading && children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export const useAuth = () => {
