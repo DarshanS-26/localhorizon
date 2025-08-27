@@ -39,9 +39,6 @@ type AuthFormProps = {
   mode: "login" | "signup";
 };
 
-// A mock admin email for prototype purposes
-const ADMIN_EMAIL = "admin@localhorizon.com";
-
 export default function AuthForm({ mode }: AuthFormProps) {
   const router = useRouter();
   const { toast } = useToast();
@@ -101,7 +98,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
           values.password
         );
         const user = userCredential.user;
-        const role = values.email === ADMIN_EMAIL ? "admin" : "user";
+        const role = values.email.endsWith('@localhorizon.com') ? "admin" : "user";
         // Create user profile in Firestore
         await setDoc(doc(db, "users", user.uid), {
           uid: user.uid,
@@ -154,7 +151,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
       const userDoc = await getDoc(userDocRef);
       let role: 'admin' | 'user' = 'user';
       if (!userDoc.exists()) {
-        role = user.email === ADMIN_EMAIL ? "admin" : "user";
+        role = user.email?.endsWith('@localhorizon.com') ? "admin" : "user";
         await setDoc(userDocRef, {
           uid: user.uid,
           email: user.email,
@@ -194,7 +191,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
           {description}
           {mode === 'signup' && (
             <p className="text-xs text-muted-foreground mt-2">
-              (Use <code className="p-1 bg-muted rounded-sm">{ADMIN_EMAIL}</code> to create an admin account)
+              (Emails ending in <code className="p-1 bg-muted rounded-sm">@localhorizon.com</code> will be made admins)
             </p>
           )}
         </CardDescription>
