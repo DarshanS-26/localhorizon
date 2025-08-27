@@ -3,41 +3,58 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper function to check for admin role
+    // Helper function to check if the requesting user is an admin.
     function isAdmin() {
-      return request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      // Check if the user's document exists and their role is 'admin'.
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
     // Rules for the 'users' collection
     match /users/{userId} {
-      // Any authenticated user can read any user's profile
-      allow read: if request.auth != null;
-      // A user can only create their own profile document
+      // A user can only be created if the userId in the path matches the authenticated user's UID.
+      // This prevents users from creating documents for others.
       allow create: if request.auth.uid == userId;
-      // A user can only update their own profile document
+      
+      // An admin can read any user's profile. A regular user can only read their own.
+      allow read: if request.auth.uid == userId || isAdmin();
+      
+      // A user can only update their own document. Admins cannot update user documents.
       allow update: if request.auth.uid == userId;
-      // Deleting user profiles is not allowed
+
+      // Users cannot be deleted through client-side requests.
       allow delete: if false;
     }
 
     // Rules for the 'events' collection
     match /events/{eventId} {
-      // Admins have full access to create, read, update, and delete events.
-      allow read, write: if isAdmin();
+      // Any authenticated user can read (view) events.
+      allow read: if request.auth.uid != null;
       
-      // Non-admin authenticated users can only read events.
-      // This is separated to ensure admins get full write access above.
-      allow get, list: if request.auth != null;
-    }
+      // Only users with the 'admin' role can create, update, or delete events.
+      allow create, update, delete: if isAdmin();
 
-    // Rules for comments subcollection
-    match /events/{eventId}/comments/{commentId} {
-        // Any authenticated user can read comments
-        allow read: if request.auth != null;
-        // Any authenticated user can create comments
-        allow create: if request.auth != null;
-        // Users can only update/delete their own comments
-        allow update, delete: if request.auth.uid == resource.data.authorId;
+      // Rules for the 'comments' subcollection within an event
+      match /comments/{commentId} {
+        // Any authenticated user can read comments.
+        allow read: if request.auth.uid != null;
+
+        // Any authenticated user can create a comment.
+        allow create: if request.auth.uid != null;
+
+        // A user can update or delete their own comment. Admins can also delete any comment.
+        allow update: if request.auth.uid == resource.data.authorId;
+        allow delete: if request.auth.uid == resource.data.authorId || isAdmin();
+      }
+
+      // Rules for the 'bookings' subcollection within an event
+      match /bookings/{bookingId} {
+         // A user can only read or create their own booking.
+        allow read, create: if request.auth.uid == request.resource.data.userId;
+        
+        // Admins can manage all bookings, but users cannot update/delete their own directly.
+        allow update, delete: if isAdmin();
+      }
     }
   }
 }
