@@ -69,6 +69,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
   const handleRedirect = (role: 'admin' | 'user') => {
       const redirectPath = role === 'admin' ? '/admin/dashboard' : '/';
       router.push(redirectPath);
+      router.refresh(); // Force a refresh to ensure layout updates
   };
 
   const getUserRoleAndRedirect = async (userId: string) => {
@@ -79,8 +80,17 @@ export default function AuthForm({ mode }: AuthFormProps) {
       const userRole = userDoc.data()?.role || 'user';
       handleRedirect(userRole);
     } else {
-        // Fallback for new users or if doc not found
-        handleRedirect('user');
+        // This case might happen if Firestore doc creation is slow
+        // We'll check again in a moment
+        setTimeout(async () => {
+            const freshUserDoc = await getDoc(userDocRef);
+            if (freshUserDoc.exists()) {
+                const userRole = freshUserDoc.data()?.role || 'user';
+                handleRedirect(userRole);
+            } else {
+                handleRedirect('user');
+            }
+        }, 1500);
     }
   };
 

@@ -17,9 +17,11 @@ function MainNavLinks() {
                     <LayoutDashboard className="h-5 w-5" /> Admin Dashboard
                 </Link>
             ) : (
-                <Link href="/saved-events" className="flex items-center gap-2 transition-colors hover:text-primary">
-                    <Bookmark className="h-5 w-5" /> Saved Events
-                </Link>
+                userProfile && (
+                    <Link href="/saved-events" className="flex items-center gap-2 transition-colors hover:text-primary">
+                        <Bookmark className="h-5 w-5" /> Saved Events
+                    </Link>
+                )
             )}
         </nav>
     )
@@ -36,7 +38,9 @@ export default function Header() {
             Local Horizon
           </span>
         </Link>
-        <MainNavLinks />
+        <div className="flex-grow">
+            <MainNavLinks />
+        </div>
         <div className="flex flex-1 items-center justify-end space-x-4">
           <nav className="flex items-center space-x-2">
             <ThemeToggle />

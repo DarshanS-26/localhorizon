@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useAuth } from "@/context/AuthContext";
@@ -13,7 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { LogOut, User as UserIcon, Shield } from "lucide-react";
+import { LogOut, User as UserIcon, LayoutDashboard } from "lucide-react";
 
 export default function UserNav() {
   const { user, userProfile, loading, logout } = useAuth();
@@ -65,9 +66,11 @@ export default function UserNav() {
           <span>Profile</span>
         </DropdownMenuItem>
         {userProfile?.role === 'admin' && (
-           <DropdownMenuItem>
-                <Shield className="mr-2 h-4 w-4" />
-                <span>Admin</span>
+           <DropdownMenuItem asChild>
+                <Link href="/admin/dashboard">
+                    <LayoutDashboard className="mr-2 h-4 w-4" />
+                    <span>Dashboard</span>
+                </Link>
            </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
