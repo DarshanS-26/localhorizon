@@ -13,7 +13,7 @@ function MainNavLinks() {
     return (
         <nav className="hidden md:flex items-center space-x-6 text-sm font-medium">
             {userProfile?.role === 'admin' ? (
-                <Link href="/admin/dashboard" className="flex items-center gap-2 transition-colors hover:text-primary">
+                <Link href="/admin/dashboard" className="flex items-center gap-2 transition-colors hover:text-primary font-semibold text-primary">
                     <LayoutDashboard className="h-5 w-5" /> Admin Dashboard
                 </Link>
             ) : (
