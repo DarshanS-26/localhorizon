@@ -44,7 +44,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
-  const { auth, db, user, userProfile, loading: authLoading } = useAuth();
+  const { auth, db, user, loading: authLoading } = useAuth();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -56,11 +56,10 @@ export default function AuthForm({ mode }: AuthFormProps) {
   
   // Redirect if user is already logged in
   useEffect(() => {
-    if (!authLoading && user && userProfile) {
-        const redirectPath = userProfile.role === 'admin' ? '/admin/dashboard' : '/';
-        router.replace(redirectPath);
+    if (!authLoading && user) {
+        router.replace('/');
     }
-  }, [user, userProfile, authLoading, router])
+  }, [user, authLoading, router])
 
 
   const title = mode === "login" ? "Welcome Back" : "Create an Account";
@@ -103,7 +102,6 @@ export default function AuthForm({ mode }: AuthFormProps) {
             title: 'Account created!',
             description: `Welcome to Local Horizon!`,
         });
-        router.push('/'); 
       } else {
         await signInWithEmailAndPassword(
           auth,
@@ -114,8 +112,8 @@ export default function AuthForm({ mode }: AuthFormProps) {
             title: 'Logged in successfully!',
             description: `Welcome back!`,
          });
-        router.push('/');
       }
+      router.push('/');
     } catch (error: any) {
       toast({
         title: "Authentication Error",
@@ -170,7 +168,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
     }
   }
   
-  const isAuthServiceReady = !authLoading;
+  const isAuthServiceReady = !authLoading || !!user;
 
   return (
     <Card className="w-full max-w-md mx-auto">
@@ -189,7 +187,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
-            <Input id="email" type="email" {...form.register("email")} disabled={!isAuthServiceReady} />
+            <Input id="email" type="email" {...form.register("email")} disabled={isLoading || isGoogleLoading} />
             {form.formState.errors.email && (
               <p className="text-sm text-destructive">
                 {form.formState.errors.email.message}
@@ -202,7 +200,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
               id="password"
               type="password"
               {...form.register("password")}
-              disabled={!isAuthServiceReady}
+              disabled={isLoading || isGoogleLoading}
             />
             {form.formState.errors.password && (
               <p className="text-sm text-destructive">
@@ -210,8 +208,8 @@ export default function AuthForm({ mode }: AuthFormProps) {
               </p>
             )}
           </div>
-          <Button type="submit" className="w-full" disabled={isLoading || !isAuthServiceReady}>
-            {(isLoading || !isAuthServiceReady) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          <Button type="submit" className="w-full" disabled={isLoading || isGoogleLoading}>
+            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {buttonText}
           </Button>
         </form>
@@ -220,9 +218,9 @@ export default function AuthForm({ mode }: AuthFormProps) {
           variant="outline"
           className="w-full"
           onClick={handleGoogleSignIn}
-          disabled={isGoogleLoading || !isAuthServiceReady}
+          disabled={isGoogleLoading || isLoading}
         >
-          {isGoogleLoading || !isAuthServiceReady ? (
+          {isGoogleLoading ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           ) : (
             <svg

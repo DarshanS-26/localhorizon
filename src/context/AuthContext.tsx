@@ -41,26 +41,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setFirebaseAuth(auth);
     setFirebaseDb(db);
 
-    const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
-      setLoading(true);
+    const unsubscribeAuth = onAuthStateChanged(auth, async (user) => {
       if (user) {
-        setUser(user);
         const userDocRef = doc(db, 'users', user.uid);
         const unsubscribeProfile = onSnapshot(userDocRef, (docSnap) => {
-            if (docSnap.exists()) {
-                setUserProfile(docSnap.data() as UserProfile);
-            } else {
-                // This can happen briefly on new user creation
-                setUserProfile(null);
-            }
-            setLoading(false);
+          if (docSnap.exists()) {
+            setUser(user);
+            setUserProfile(docSnap.data() as UserProfile);
+          } else {
+            setUser(user);
+            setUserProfile(null);
+          }
+          setLoading(false);
         }, (error) => {
             console.error("Error fetching user profile:", error);
             setUser(null);
             setUserProfile(null);
             setLoading(false);
         });
-
+        
         return () => unsubscribeProfile();
       } else {
         setUser(null);
@@ -76,10 +75,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!firebaseAuth) return;
     try {
       await signOut(firebaseAuth);
-      // Redirect to home page after logout to clear state
-      router.push('/');
-      setUser(null);
-      setUserProfile(null);
+      router.push('/login');
     } catch (error) {
       console.error("Error signing out: ", error);
     }
