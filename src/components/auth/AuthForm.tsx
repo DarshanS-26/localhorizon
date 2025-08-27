@@ -154,6 +154,8 @@ export default function AuthForm({ mode }: AuthFormProps) {
       setIsGoogleLoading(false);
     }
   }
+  
+  const isAuthServiceReady = !authLoading;
 
   return (
     <Card className="w-full max-w-md mx-auto">
@@ -172,7 +174,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
-            <Input id="email" type="email" {...form.register("email")} />
+            <Input id="email" type="email" {...form.register("email")} disabled={!isAuthServiceReady} />
             {form.formState.errors.email && (
               <p className="text-sm text-destructive">
                 {form.formState.errors.email.message}
@@ -185,6 +187,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
               id="password"
               type="password"
               {...form.register("password")}
+              disabled={!isAuthServiceReady}
             />
             {form.formState.errors.password && (
               <p className="text-sm text-destructive">
@@ -192,8 +195,8 @@ export default function AuthForm({ mode }: AuthFormProps) {
               </p>
             )}
           </div>
-          <Button type="submit" className="w-full" disabled={isLoading || authLoading}>
-            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          <Button type="submit" className="w-full" disabled={isLoading || !isAuthServiceReady}>
+            {(isLoading || !isAuthServiceReady) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {buttonText}
           </Button>
         </form>
@@ -202,9 +205,9 @@ export default function AuthForm({ mode }: AuthFormProps) {
           variant="outline"
           className="w-full"
           onClick={handleGoogleSignIn}
-          disabled={isGoogleLoading || authLoading}
+          disabled={isGoogleLoading || !isAuthServiceReady}
         >
-          {isGoogleLoading || authLoading ? (
+          {isGoogleLoading || !isAuthServiceReady ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           ) : (
             <svg
