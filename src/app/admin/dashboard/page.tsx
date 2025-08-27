@@ -41,14 +41,16 @@ export default function AdminDashboard() {
   useEffect(() => {
     if (!db) return;
     setLoading(true);
-    const eventsQuery = query(collection(db, "events"), orderBy("createdAt", "desc"));
+    // Removing order by to prevent firestore index error.
+    // For sorted queries, a composite index must be created in Firestore.
+    const eventsQuery = query(collection(db, "events"));
     const unsubscribe = onSnapshot(eventsQuery, (snapshot) => {
       const eventData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Event));
       setEvents(eventData);
       setLoading(false);
     }, (error) => {
       console.error("Error fetching events:", error);
-      toast({ title: "Error", description: "Could not fetch events.", variant: "destructive" });
+      toast({ title: "Error", description: "Could not fetch events. Firestore rules might be denying access or an index is required.", variant: "destructive" });
       setLoading(false);
     });
 
@@ -126,7 +128,7 @@ export default function AdminDashboard() {
                 events.map(event => (
                   <TableRow key={event.id}>
                     <TableCell className="font-medium">{event.title}</TableCell>
-                    <TableCell>{format(event.date.toDate(), "PPP")}</TableCell>
+                    <TableCell>{event.date.toDate ? format(event.date.toDate(), "PPP") : 'Invalid Date'}</TableCell>
                     <TableCell>{event.location}</TableCell>
                     <TableCell>
                       {event.ticketsBooked} / {event.ticketLimit}
