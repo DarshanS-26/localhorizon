@@ -1,46 +1,31 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper functions to make rules cleaner
-    function isSignedIn() {
-      return request.auth != null;
+    function isAuth() {
+        return request.auth != null;
     }
 
-    function isUser(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
-    
     function isAdmin() {
-      // Assumes user document has a 'role' field
-      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
-    // Rules for the 'users' collection
     match /users/{userId} {
-      // Any authenticated user can view any other user's profile
-      allow get: if isSignedIn();
-      // Only the user themselves can create or update their own profile
-      allow create, update: if isUser(userId);
+      allow read: if isAuth();
+      allow write: if request.auth.uid == userId;
     }
 
-    // Rules for the 'events' collection
     match /events/{eventId} {
-      // Any authenticated user can view events
-      allow get, list: if isSignedIn();
-      // Only admins can create, update, or delete events
-      allow create, update, delete: if isAdmin();
-      
-      // Rules for the 'comments' subcollection within an event
-      match /comments/{commentId} {
-        // Any authenticated user can read comments
-        allow get, list: if isSignedIn();
-        // Any authenticated user can create a comment
-        allow create: if isSignedIn();
-        // Only the author of a comment can update or delete it
-        allow update, delete: if isSignedIn() && resource.data.authorId == request.auth.uid;
-      }
+      allow read: if isAuth();
+      // Only admins can create, update, or delete events.
+      allow write: if isAdmin();
+    }
+
+    match /events/{eventId}/comments/{commentId} {
+      allow read: if isAuth();
+      allow create: if isAuth();
     }
   }
 }
