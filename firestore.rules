@@ -4,28 +4,36 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function isAuth() {
-        return request.auth != null;
-    }
-
+    // Helper function to check for admin role
     function isAdmin() {
+      // Get the user's profile from the 'users' collection
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
+    // Rules for the 'users' collection
     match /users/{userId} {
-      allow read: if isAuth();
-      allow write: if request.auth.uid == userId;
+      // Anyone can create their own user document (on signup)
+      allow create: if request.auth.uid == userId;
+      // Only the authenticated owner can read or update their own profile
+      allow read, update: if request.auth.uid == userId;
     }
 
+    // Rules for the 'events' collection
     match /events/{eventId} {
-      allow read: if isAuth();
-      // Only admins can create, update, or delete events.
-      allow write: if isAdmin();
+      // Any authenticated user can read events
+      allow read: if request.auth.uid != null;
+      // Only users with the 'admin' role can create, update, or delete events
+      allow create, update, delete: if isAdmin();
     }
-
+    
+    // Rules for 'comments' subcollection
     match /events/{eventId}/comments/{commentId} {
-      allow read: if isAuth();
-      allow create: if isAuth();
+        // Any authenticated user can read comments
+        allow read: if request.auth.uid != null;
+        // Any authenticated user can create a comment
+        allow create: if request.auth.uid != null;
+        // Only the author of the comment can update or delete it
+        allow update, delete: if request.auth.uid == resource.data.authorId;
     }
   }
 }

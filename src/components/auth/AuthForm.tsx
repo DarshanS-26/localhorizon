@@ -68,6 +68,24 @@ export default function AuthForm({ mode }: AuthFormProps) {
       ? "Don't have an account?"
       : "Already have an account?";
   const linkHref = mode === "login" ? "/signup" : "/login";
+  
+  const handleRedirect = (role: 'admin' | 'user') => {
+      const redirectPath = role === 'admin' ? '/admin/dashboard' : '/';
+      router.push(redirectPath);
+  };
+
+  const getUserRoleAndRedirect = async (userId: string) => {
+    if (!db) return;
+    const userDocRef = doc(db, "users", userId);
+    const userDoc = await getDoc(userDocRef);
+    if (userDoc.exists()) {
+      const userRole = userDoc.data()?.role || 'user';
+      handleRedirect(userRole);
+    } else {
+        // Fallback for new users or if doc not found
+        handleRedirect('user');
+    }
+  };
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     if (!auth || !db) {
@@ -76,34 +94,39 @@ export default function AuthForm({ mode }: AuthFormProps) {
     }
     setIsLoading(true);
     try {
-      let userCredential;
       if (mode === "signup") {
-        userCredential = await createUserWithEmailAndPassword(
+        const userCredential = await createUserWithEmailAndPassword(
           auth,
           values.email,
           values.password
         );
         const user = userCredential.user;
+        const role = values.email === ADMIN_EMAIL ? "admin" : "user";
         // Create user profile in Firestore
         await setDoc(doc(db, "users", user.uid), {
           uid: user.uid,
           email: user.email,
           displayName: user.email?.split('@')[0] || 'New User',
-          role: values.email === ADMIN_EMAIL ? "admin" : "user",
+          role: role,
           bookmarkedEvents: [],
         });
+        toast({
+            title: 'Account created!',
+            description: `Welcome to Local Horizon!`,
+        });
+        handleRedirect(role);
       } else {
-        userCredential = await signInWithEmailAndPassword(
+        const userCredential = await signInWithEmailAndPassword(
           auth,
           values.email,
           values.password
         );
+         toast({
+            title: 'Logged in successfully!',
+            description: `Welcome back!`,
+         });
+        await getUserRoleAndRedirect(userCredential.user.uid);
       }
-      toast({
-        title: mode === 'login' ? 'Logged in successfully!' : 'Account created!',
-        description: `Welcome to Local Horizon!`,
-      });
-      router.push("/");
     } catch (error: any) {
       toast({
         title: "Authentication Error",
@@ -129,21 +152,27 @@ export default function AuthForm({ mode }: AuthFormProps) {
       // Check if user exists in Firestore, if not, create a profile
       const userDocRef = doc(db, "users", user.uid);
       const userDoc = await getDoc(userDocRef);
+      let role: 'admin' | 'user' = 'user';
       if (!userDoc.exists()) {
+        role = user.email === ADMIN_EMAIL ? "admin" : "user";
         await setDoc(userDocRef, {
           uid: user.uid,
           email: user.email,
           displayName: user.displayName || user.email?.split('@')[0],
           photoURL: user.photoURL,
-          role: user.email === ADMIN_EMAIL ? "admin" : "user",
+          role: role,
           bookmarkedEvents: [],
         });
+      } else {
+        role = userDoc.data()?.role || 'user';
       }
+
       toast({
         title: 'Logged in successfully!',
         description: `Welcome back, ${user.displayName || user.email}!`,
       });
-      router.push('/');
+      handleRedirect(role);
+
     } catch (error: any) {
       toast({
         title: "Google Sign-In Error",

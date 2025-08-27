@@ -4,7 +4,7 @@
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Timestamp, GeoPoint, addDoc, collection } from 'firebase/firestore';
 import { Button } from "@/components/ui/button";
@@ -14,14 +14,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Label } from "@/components/ui/label";
 import SuggestTags from "@/components/events/SuggestTags";
 import { Badge } from "@/components/ui/badge";
-import { Calendar as CalendarIcon, Loader2, Upload, X as XIcon, ShieldAlert } from "lucide-react";
+import { Calendar as CalendarIcon, Loader2, Upload, X as XIcon } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/context/AuthContext";
-import { Skeleton } from "@/components/ui/skeleton";
 
 const eventSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
@@ -37,25 +36,9 @@ const eventSchema = z.object({
 export default function CreateEventPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { user, userProfile, loading: authLoading, db } = useAuth();
+  const { user, db } = useAuth();
   const [tags, setTags] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [isAuthorized, setIsAuthorized] = useState(false);
-
-  useEffect(() => {
-    if (!authLoading) {
-      if (userProfile?.role === 'admin') {
-        setIsAuthorized(true);
-      } else {
-        toast({
-          title: 'Unauthorized',
-          description: 'You do not have permission to create events.',
-          variant: 'destructive',
-        });
-        router.push('/');
-      }
-    }
-  }, [userProfile, authLoading, router, toast]);
 
   const form = useForm<z.infer<typeof eventSchema>>({
     resolver: zodResolver(eventSchema),
@@ -105,7 +88,7 @@ export default function CreateEventPage() {
             title: "Event Created!",
             description: `"${values.title}" has been successfully created.`,
         });
-        router.push("/");
+        router.push("/admin/dashboard");
 
     } catch(error) {
         console.error("Error creating event:", error);
@@ -113,23 +96,6 @@ export default function CreateEventPage() {
     } finally {
         setIsLoading(false);
     }
-  }
-  
-  if (authLoading || !isAuthorized) {
-    return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="max-w-3xl mx-auto space-y-8">
-            <Skeleton className="h-10 w-1/2" />
-            <Skeleton className="h-24 w-full" />
-            <Skeleton className="h-12 w-full" />
-            <div className="grid grid-cols-2 gap-8">
-                <Skeleton className="h-12 w-full" />
-                <Skeleton className="h-12 w-full" />
-            </div>
-             <Skeleton className="h-12 w-32 ml-auto" />
-        </div>
-      </div>
-    );
   }
 
   return (
