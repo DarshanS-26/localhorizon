@@ -16,7 +16,11 @@ export default function AdminLayout({
 
   useEffect(() => {
     if (!loading) {
-      if (!userProfile || userProfile.role !== 'admin') {
+      if (!userProfile) {
+        // Not logged in or profile not loaded, redirect to home
+        router.replace('/');
+      } else if (userProfile.role !== 'admin') {
+        // Logged in, but not an admin
         router.replace('/');
       }
     }
@@ -32,6 +36,7 @@ export default function AdminLayout({
   }
 
   if (userProfile?.role !== 'admin') {
+    // This state will be shown briefly before the redirect happens.
     return (
         <div className="flex flex-col items-center justify-center min-h-screen p-4 text-center">
             <ShieldAlert className="h-16 w-16 text-destructive mb-4" />
@@ -43,5 +48,6 @@ export default function AdminLayout({
     )
   }
 
+  // If loading is false and user is an admin, render the children
   return <>{children}</>;
 }

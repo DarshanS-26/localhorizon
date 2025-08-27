@@ -56,11 +56,11 @@ export default function AuthForm({ mode }: AuthFormProps) {
   
   // Redirect if user is already logged in
   useEffect(() => {
-    if (user && userProfile) {
+    if (!authLoading && user && userProfile) {
         const redirectPath = userProfile.role === 'admin' ? '/admin/dashboard' : '/';
         router.replace(redirectPath);
     }
-  }, [user, userProfile, router])
+  }, [user, userProfile, authLoading, router])
 
 
   const title = mode === "login" ? "Welcome Back" : "Create an Account";
@@ -103,7 +103,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
             title: 'Account created!',
             description: `Welcome to Local Horizon!`,
         });
-        // Let the AuthContext handle the redirect
+        router.push('/'); 
       } else {
         await signInWithEmailAndPassword(
           auth,
@@ -114,7 +114,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
             title: 'Logged in successfully!',
             description: `Welcome back!`,
          });
-        // Let the AuthContext handle the redirect
+        router.push('/');
       }
     } catch (error: any) {
       toast({
@@ -158,7 +158,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
         title: 'Logged in successfully!',
         description: `Welcome back, ${user.displayName || user.email}!`,
       });
-      // Let the AuthContext handle the redirect
+      router.push('/');
     } catch (error: any) {
       toast({
         title: "Google Sign-In Error",
