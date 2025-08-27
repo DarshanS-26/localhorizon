@@ -37,6 +37,7 @@ export default function AdminLayout({
 
   if (userProfile?.role !== 'admin') {
     // This state will be shown briefly before the redirect happens.
+    // Or if the logic somehow fails, it provides a clear message.
     return (
         <div className="flex flex-col items-center justify-center min-h-screen p-4 text-center">
             <ShieldAlert className="h-16 w-16 text-destructive mb-4" />

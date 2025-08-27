@@ -167,8 +167,6 @@ export default function AuthForm({ mode }: AuthFormProps) {
       setIsGoogleLoading(false);
     }
   }
-  
-  const isAuthServiceReady = !authLoading || !!user;
 
   return (
     <Card className="w-full max-w-md mx-auto">
