@@ -6,8 +6,97 @@ import { useRouter } from "next/navigation";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, User, Mail, Shield, Bookmark, Ticket } from "lucide-react";
+import { Loader2, User, Mail, Shield, Bookmark, Ticket, CalendarPlus } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
+import { useState, useEffect } from "react";
+import type { Event } from "@/lib/types";
+import { collection, query, where, getDocs } from "firebase/firestore";
+import Link from "next/link";
+import { format } from "date-fns";
+
+function UserEvents() {
+    return (
+        <>
+            <div className="mt-12">
+                <h2 className="text-2xl font-headline font-semibold mb-6">Saved Events</h2>
+                <Card>
+                    <CardContent className="p-10 text-center text-muted-foreground">
+                        <Bookmark className="w-12 h-12 mx-auto mb-4" />
+                        <h3 className="text-lg font-semibold">No Saved Events</h3>
+                        <p>You haven't saved any events yet. Start exploring and save the ones you like!</p>
+                    </CardContent>
+                </Card>
+            </div>
+            
+            <div className="mt-12">
+                <h2 className="text-2xl font-headline font-semibold mb-6">My Bookings</h2>
+                <Card>
+                    <CardContent className="p-10 text-center text-muted-foreground">
+                        <Ticket className="w-12 h-12 mx-auto mb-4" />
+                        <h3 className="text-lg font-semibold">No Booked Tickets</h3>
+                        <p>You haven't booked any tickets yet. Find an event and book your spot!</p>
+                    </CardContent>
+                </Card>
+            </div>
+        </>
+    );
+}
+
+function AdminEvents({ userId }: { userId: string }) {
+    const { db } = useAuth();
+    const [events, setEvents] = useState<Event[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        if (!db || !userId) return;
+
+        const fetchAdminEvents = async () => {
+            setLoading(true);
+            const eventsQuery = query(collection(db, "events"), where("createdBy", "==", userId));
+            const snapshot = await getDocs(eventsQuery);
+            const eventData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Event));
+            setEvents(eventData);
+            setLoading(false);
+        };
+
+        fetchAdminEvents();
+    }, [db, userId]);
+
+    return (
+         <div className="mt-12">
+            <h2 className="text-2xl font-headline font-semibold mb-6">Events Created</h2>
+            <Card>
+                {loading ? (
+                    <CardContent className="p-10 text-center text-muted-foreground">
+                        <Loader2 className="w-12 h-12 mx-auto mb-4 animate-spin" />
+                        <h3 className="text-lg font-semibold">Loading Your Events...</h3>
+                    </CardContent>
+                ) : events.length > 0 ? (
+                     <CardContent className="p-4">
+                        <ul className="space-y-4">
+                            {events.map(event => (
+                                <li key={event.id} className="flex justify-between items-center p-3 rounded-lg hover:bg-muted/50">
+                                    <div>
+                                        <Link href={`/events/${event.id}`} className="font-semibold hover:underline">{event.title}</Link>
+                                        <p className="text-sm text-muted-foreground">{format(event.date.toDate(), "PPp")}</p>
+                                    </div>
+                                    <Badge variant="outline">{event.ticketsBooked} / {event.ticketLimit} booked</Badge>
+                                </li>
+                            ))}
+                        </ul>
+                    </CardContent>
+                ) : (
+                    <CardContent className="p-10 text-center text-muted-foreground">
+                        <CalendarPlus className="w-12 h-12 mx-auto mb-4" />
+                        <h3 className="text-lg font-semibold">No Events Created Yet</h3>
+                        <p>You haven't created any events. Go to the dashboard to create one!</p>
+                    </CardContent>
+                )}
+            </Card>
+        </div>
+    );
+}
+
 
 export default function ProfilePage() {
     const { user, userProfile, loading } = useAuth();
@@ -76,27 +165,7 @@ export default function ProfilePage() {
                 </div>
             </div>
 
-             <div className="mt-12">
-                <h2 className="text-2xl font-headline font-semibold mb-6">Saved Events</h2>
-                 <Card>
-                    <CardContent className="p-10 text-center text-muted-foreground">
-                        <Bookmark className="w-12 h-12 mx-auto mb-4" />
-                        <h3 className="text-lg font-semibold">No Saved Events</h3>
-                        <p>You haven't saved any events yet. Start exploring and save the ones you like!</p>
-                    </CardContent>
-                </Card>
-            </div>
-            
-            <div className="mt-12">
-                <h2 className="text-2xl font-headline font-semibold mb-6">My Bookings</h2>
-                 <Card>
-                    <CardContent className="p-10 text-center text-muted-foreground">
-                        <Ticket className="w-12 h-12 mx-auto mb-4" />
-                        <h3 className="text-lg font-semibold">No Booked Tickets</h3>
-                        <p>You haven't booked any tickets yet. Find an event and book your spot!</p>
-                    </CardContent>
-                </Card>
-            </div>
+            {userProfile.role === 'admin' ? <AdminEvents userId={user.uid} /> : <UserEvents />}
         </div>
     );
 }
