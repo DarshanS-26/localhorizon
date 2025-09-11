@@ -1,24 +1,17 @@
+
 'use server';
 
 /**
  * @fileOverview A Genkit flow for sending a booking confirmation email.
  *
  * - sendBookingConfirmation - A function that generates and sends a booking confirmation email.
- * - SendBookingConfirmationInput - The input type for the sendBookingConfirmation function.
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { sendEmail } from '@/services/email';
-
-export const SendBookingConfirmationInputSchema = z.object({
-  userEmail: z.string().email().describe('The email address of the user who made the booking.'),
-  userName: z.string().describe('The name of the user.'),
-  eventTitle: z.string().describe('The title of the event.'),
-  eventDate: z.string().describe('The date and time of the event.'),
-  eventLocation: z.string().describe('The location of the event.'),
-});
-export type SendBookingConfirmationInput = z.infer<typeof SendBookingConfirmationInputSchema>;
+import type { SendBookingConfirmationInput } from '@/lib/types';
+import { SendBookingConfirmationInputSchema } from '@/lib/types';
 
 export async function sendBookingConfirmation(input: SendBookingConfirmationInput): Promise<void> {
   return sendBookingConfirmationFlow(input);
