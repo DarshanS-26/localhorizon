@@ -25,7 +25,7 @@ export default function CommentSection({ eventId }: CommentSectionProps) {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!db) return;
+    if (!db || !eventId) return;
 
     const commentsQuery = query(collection(db, 'events', eventId, 'comments'), orderBy('timestamp', 'desc'));
     
@@ -43,7 +43,7 @@ export default function CommentSection({ eventId }: CommentSectionProps) {
   };
   
   const handlePostComment = async () => {
-      if (!user || !userProfile || !db || newComment.trim() === "") return;
+      if (!user || !userProfile || !db || newComment.trim() === "" || !eventId) return;
       
       setLoading(true);
       try {

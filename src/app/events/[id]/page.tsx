@@ -15,15 +15,13 @@ import Link from "next/link";
 import CommentSection from "@/components/events/CommentSection";
 import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/context/AuthContext";
-import { useRouter } from "next/navigation";
+import { useRouter, useParams } from "next/navigation";
 
-type EventPageProps = {
-  params: { id: string };
-};
-
-export default function EventPage({ params }: EventPageProps) {
+export default function EventPage() {
   const { user, userProfile, loading: authLoading, db } = useAuth();
   const router = useRouter();
+  const params = useParams();
+  const eventId = params.id as string;
   const [event, setEvent] = useState<Event | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
@@ -41,7 +39,7 @@ export default function EventPage({ params }: EventPageProps) {
 
     const fetchEvent = async () => {
       setLoading(true);
-      const eventDocRef = doc(db, "events", params.id);
+      const eventDocRef = doc(db, "events", eventId);
       const eventDocSnap = await getDoc(eventDocRef);
 
       if (eventDocSnap.exists()) {
@@ -52,7 +50,7 @@ export default function EventPage({ params }: EventPageProps) {
       setLoading(false);
     };
     fetchEvent();
-  }, [params.id, user, authLoading, router, db]);
+  }, [eventId, user, authLoading, router, db]);
 
   if (loading || authLoading) {
     return (
@@ -197,7 +195,7 @@ export default function EventPage({ params }: EventPageProps) {
 
         <div className="mt-12">
             <h2 className="text-2xl font-headline font-semibold mb-6">Community Discussion</h2>
-            <CommentSection eventId={event.id} />
+            <CommentSection eventId={eventId} />
         </div>
       </div>
     </div>
