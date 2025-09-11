@@ -14,17 +14,66 @@ import { collection, query, where, getDocs } from "firebase/firestore";
 import Link from "next/link";
 import { format } from "date-fns";
 
-function UserEvents() {
+function UserEvents({ userId }: { userId: string }) {
+    const { db, userProfile } = useAuth();
+    const [savedEvents, setSavedEvents] = useState<Event[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        if (!db || !userProfile || !userProfile.bookmarkedEvents || userProfile.bookmarkedEvents.length === 0) {
+            setLoading(false);
+            setSavedEvents([]);
+            return;
+        }
+
+        const fetchSavedEvents = async () => {
+            setLoading(true);
+            const eventIds = userProfile.bookmarkedEvents || [];
+            if (eventIds.length === 0) {
+                setLoading(false);
+                return;
+            }
+            const eventsQuery = query(collection(db, "events"), where("__name__", "in", eventIds));
+            const snapshot = await getDocs(eventsQuery);
+            const eventData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Event));
+            setSavedEvents(eventData);
+            setLoading(false);
+        };
+
+        fetchSavedEvents();
+    }, [db, userProfile]);
+
     return (
         <>
             <div className="mt-12">
                 <h2 className="text-2xl font-headline font-semibold mb-6">Saved Events</h2>
                 <Card>
-                    <CardContent className="p-10 text-center text-muted-foreground">
-                        <Bookmark className="w-12 h-12 mx-auto mb-4" />
-                        <h3 className="text-lg font-semibold">No Saved Events</h3>
-                        <p>You haven't saved any events yet. Start exploring and save the ones you like!</p>
-                    </CardContent>
+                    {loading ? (
+                         <CardContent className="p-10 text-center text-muted-foreground">
+                            <Loader2 className="w-12 h-12 mx-auto mb-4 animate-spin" />
+                            <h3 className="text-lg font-semibold">Loading Saved Events...</h3>
+                        </CardContent>
+                    ) : savedEvents.length > 0 ? (
+                        <CardContent className="p-4">
+                            <ul className="space-y-4">
+                                {savedEvents.map(event => (
+                                    <li key={event.id} className="flex justify-between items-center p-3 rounded-lg hover:bg-muted/50">
+                                        <div>
+                                            <Link href={`/events/${event.id}`} className="font-semibold hover:underline">{event.title}</Link>
+                                            <p className="text-sm text-muted-foreground">{format(event.date.toDate(), "PPp")}</p>
+                                        </div>
+                                        <Badge variant="secondary">Saved</Badge>
+                                    </li>
+                                ))}
+                            </ul>
+                        </CardContent>
+                    ) : (
+                        <CardContent className="p-10 text-center text-muted-foreground">
+                            <Bookmark className="w-12 h-12 mx-auto mb-4" />
+                            <h3 className="text-lg font-semibold">No Saved Events</h3>
+                            <p>You haven't saved any events yet. Start exploring and save the ones you like!</p>
+                        </CardContent>
+                    )}
                 </Card>
             </div>
             
@@ -167,7 +216,7 @@ export default function ProfilePage() {
                 </div>
             </div>
 
-            {userProfile.role === 'admin' ? <AdminEvents userId={user.uid} /> : <UserEvents />}
+            {userProfile.role === 'admin' ? <AdminEvents userId={user.uid} /> : <UserEvents userId={user.uid} />}
         </div>
     );
 }

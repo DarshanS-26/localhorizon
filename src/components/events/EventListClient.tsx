@@ -2,8 +2,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { collection, query, where, getDocs, orderBy } from "firebase/firestore";
-import type { Event } from "@/lib/types";
+import { collection, query, where, getDocs, orderBy, doc, updateDoc, arrayUnion, arrayRemove } from "firebase/firestore";
+import type { Event, UserProfile } from "@/lib/types";
 import EventCard from "./EventCard";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,16 +11,23 @@ import { useAuth } from "@/context/AuthContext";
 import { Button } from "../ui/button";
 import Link from "next/link";
 import { LogIn } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 type EventListClientProps = {
   searchTerm?: string;
 };
 
 export default function EventListClient({ searchTerm = "" }: EventListClientProps) {
-  const { user, loading: authLoading, db } = useAuth();
+  const { user, userProfile, loading: authLoading, db } = useAuth();
+  const { toast } = useToast();
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("all");
+  const [localUserProfile, setLocalUserProfile] = useState<UserProfile | null>(userProfile);
+
+  useEffect(() => {
+    setLocalUserProfile(userProfile);
+  }, [userProfile]);
 
   useEffect(() => {
     // Wait for auth to be initialized and db to be available
@@ -36,12 +43,6 @@ export default function EventListClient({ searchTerm = "" }: EventListClientProp
       setLoading(true);
       
       let eventsQuery = query(collection(db, "events"), orderBy("date", "asc"));
-
-      // The filter logic needs to be adapted if categories are stored differently
-      // This is a placeholder for tag-based filtering.
-      // if (filter !== 'all') {
-      //     eventsQuery = query(eventsQuery, where("tags", "array-contains", filter));
-      // }
 
       const querySnapshot = await getDocs(eventsQuery);
       let fetchedEvents: Event[] = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Event));
@@ -68,6 +69,42 @@ export default function EventListClient({ searchTerm = "" }: EventListClientProp
 
     fetchEvents();
   }, [filter, searchTerm, user, authLoading, db]);
+  
+  const handleBookmarkToggle = async (eventId: string) => {
+    if (!user || !db || !localUserProfile) {
+        toast({ title: "Please log in", description: "You need to be logged in to save events.", variant: "destructive" });
+        return;
+    }
+
+    const userDocRef = doc(db, "users", user.uid);
+    const isBookmarked = localUserProfile.bookmarkedEvents?.includes(eventId);
+
+    try {
+        if (isBookmarked) {
+            await updateDoc(userDocRef, {
+                bookmarkedEvents: arrayRemove(eventId)
+            });
+            setLocalUserProfile(prev => ({
+              ...prev!,
+              bookmarkedEvents: prev!.bookmarkedEvents?.filter(id => id !== eventId)
+            }));
+            toast({ title: "Event Unsaved", description: "Removed from your saved events." });
+        } else {
+            await updateDoc(userDocRef, {
+                bookmarkedEvents: arrayUnion(eventId)
+            });
+             setLocalUserProfile(prev => ({
+              ...prev!,
+              bookmarkedEvents: [...(prev!.bookmarkedEvents || []), eventId]
+            }));
+            toast({ title: "Event Saved!", description: "You can find it in your saved events." });
+        }
+    } catch (error) {
+        console.error("Error updating bookmarks:", error);
+        toast({ title: "Error", description: "Could not update your saved events.", variant: "destructive" });
+    }
+  };
+
 
   const categories = ["all", "music", "technology", "arts", "sports", "food", "community", "festival", "conference"];
 
@@ -131,7 +168,13 @@ export default function EventListClient({ searchTerm = "" }: EventListClientProp
       ) : events.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {events.map((event) => (
-            <EventCard key={event.id} event={event} />
+            <EventCard 
+              key={event.id} 
+              event={event} 
+              isBookmarked={localUserProfile?.bookmarkedEvents?.includes(event.id) ?? false}
+              onBookmarkToggle={handleBookmarkToggle}
+              isLoggedIn={!!user}
+            />
           ))}
         </div>
       ) : (

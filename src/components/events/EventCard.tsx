@@ -1,4 +1,6 @@
 
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
 import { Calendar, MapPin, Tag, Bookmark } from "lucide-react";
@@ -11,9 +13,21 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/
 
 type EventCardProps = {
   event: Omit<Event, 'id' | 'coordinates' | 'createdAt' | 'createdBy' | 'description'> & { id: string };
+  isBookmarked: boolean;
+  onBookmarkToggle: (eventId: string) => void;
+  isLoggedIn: boolean;
 };
 
-export default function EventCard({ event }: EventCardProps) {
+export default function EventCard({ event, isBookmarked, onBookmarkToggle, isLoggedIn }: EventCardProps) {
+  
+  const handleBookmarkClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if(isLoggedIn) {
+      onBookmarkToggle(event.id);
+    }
+  };
+
   return (
     <Card className="flex flex-col h-full overflow-hidden transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
       <Link href={`/events/${event.id}`} className="block">
@@ -56,19 +70,26 @@ export default function EventCard({ event }: EventCardProps) {
           )}
         </CardContent>
         <CardFooter className="p-0 mt-4">
-          <TooltipProvider>
-              <Tooltip>
-                  <TooltipTrigger asChild>
-                      <Button variant="ghost" size="icon" className="ml-auto text-muted-foreground hover:text-primary">
-                          <Bookmark className="w-5 h-5" />
-                          <span className="sr-only">Save Event</span>
-                      </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                      <p>Save Event</p>
-                  </TooltipContent>
-              </Tooltip>
-          </TooltipProvider>
+          {isLoggedIn && (
+            <TooltipProvider>
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="ml-auto text-muted-foreground hover:text-primary"
+                          onClick={handleBookmarkClick}
+                        >
+                            <Bookmark className={`w-5 h-5 transition-colors ${isBookmarked ? 'fill-primary text-primary' : ''}`} />
+                            <span className="sr-only">Save Event</span>
+                        </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                        <p>{isBookmarked ? 'Unsave Event' : 'Save Event'}</p>
+                    </TooltipContent>
+                </Tooltip>
+            </TooltipProvider>
+          )}
         </CardFooter>
       </div>
     </Card>
