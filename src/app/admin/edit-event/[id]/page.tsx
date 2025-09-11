@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Calendar as CalendarIcon, Loader2, X as XIcon, ArrowLeft, Image as ImageIcon } from "lucide-react";
+import { Calendar as CalendarIcon, Loader2, X as XIcon, ArrowLeft } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
@@ -23,7 +23,6 @@ import { useAuth } from "@/context/AuthContext";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Event } from "@/lib/types";
 import Link from "next/link";
-import NextImage from 'next/image';
 
 const eventSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
@@ -31,6 +30,7 @@ const eventSchema = z.object({
   date: z.date({ required_error: "A date is required." }),
   time: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, { message: "Invalid time format. Use HH:MM" }),
   location: z.string().min(3, "Location is required"),
+  imageUrl: z.string().url("Please enter a valid URL"),
   tags: z.array(z.string()).min(1, "At least one tag is required"),
   ticketPrice: z.coerce.number().min(0, "Price must be a positive number"),
   ticketLimit: z.coerce.number().int().min(1, "Ticket limit must be at least 1"),
@@ -45,7 +45,6 @@ export default function EditEventPage() {
   const [tags, setTags] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isFetching, setIsFetching] = useState(true);
-  const [imageUrl, setImageUrl] = useState<string>("");
 
   const form = useForm<z.infer<typeof eventSchema>>({
     resolver: zodResolver(eventSchema),
@@ -68,7 +67,6 @@ export default function EditEventPage() {
                 time: format(date, "HH:mm"),
             });
             setTags(eventData.tags);
-            setImageUrl(eventData.imageUrl);
         } else {
             toast({ title: "Error", description: "Event not found.", variant: "destructive" });
             router.push('/admin/dashboard');
@@ -172,19 +170,10 @@ export default function EditEventPage() {
                {form.formState.errors.description && <p className="text-sm text-destructive">{form.formState.errors.description.message}</p>}
             </div>
 
-            <div className="space-y-2">
-                <Label>Event Image</Label>
-                {imageUrl ? (
-                    <div className="relative">
-                        <NextImage src={imageUrl} alt="Current event image" width={800} height={450} className="rounded-lg object-cover w-full aspect-video" />
-                    </div>
-                ) : (
-                    <div className="border-2 border-dashed border-muted-foreground/50 rounded-lg p-10 flex flex-col items-center justify-center text-center">
-                        <ImageIcon className="h-12 w-12 text-muted-foreground mb-4" />
-                        <p className="text-muted-foreground text-sm">No image was provided for this event.</p>
-                    </div>
-                )}
-                 <p className="text-xs text-muted-foreground">To change the image, please create a new event.</p>
+             <div className="space-y-2">
+              <Label htmlFor="imageUrl">Event Image URL</Label>
+              <Input id="imageUrl" {...form.register("imageUrl")} />
+              {form.formState.errors.imageUrl && <p className="text-sm text-destructive">{form.formState.errors.imageUrl.message}</p>}
             </div>
             
             <div className="space-y-4">
