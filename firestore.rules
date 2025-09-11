@@ -1,58 +1,41 @@
-
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    function isOwner(userId) {
-      return request.auth != null && request.auth.uid == userId;
-    }
-    
-    function isAdmin() {
-      return request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
-    }
-
     match /users/{userId} {
-      // Users can only read and write their own document
-      allow read, write: if isOwner(userId);
+      allow read, update: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null;
     }
-
     match /events/{eventId} {
-      // Any authenticated user can read a single event
-      allow get: if request.auth != null;
-      // Only admins can list all events (for the dashboard)
-      allow list: if isAdmin();
+      // Any authenticated user can read event data.
+      allow read: if request.auth != null;
       
-      // Admins can create and delete events
-      allow create, delete: if isAdmin();
+      // Only admins can create, update, or delete events.
+      allow write: if request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
       
-      // Allow updates for booking or by admins
+      // Logged in users can update an event only to increment ticketsBooked by 1 during a transaction.
+      // This rule is separate and is layered on top of the admin write rule.
       allow update: if request.auth != null &&
-                      // Admin can update anything
-                      (isAdmin() ||
-                      
-                      // Users can only increment ticketsBooked by 1 and not change any other field.
-                      // This is for the booking transaction.
-                      (request.resource.data.ticketsBooked == resource.data.ticketsBooked + 1 &&
-                       request.resource.data.title == resource.data.title &&
-                       request.resource.data.description == resource.data.description &&
-                       request.resource.data.date == resource.data.date &&
-                       request.resource.data.location == resource.data.location &&
-                       request.resource.data.imageUrl == resource.data.imageUrl &&
-                       request.resource.data.ticketPrice == resource.data.ticketPrice &&
-                       request.resource.data.ticketLimit == resource.data.ticketLimit));
-
-      match /comments/{commentId} {
-        // Any authenticated user can read comments and post a new one
-        allow read, create: if request.auth != null;
-      }
+                      request.resource.data.ticketsBooked == resource.data.ticketsBooked + 1 &&
+                      request.resource.data.title == resource.data.title &&
+                      request.resource.data.description == resource.data.description &&
+                      request.resource.data.date == resource.data.date &&
+                      request.resource.data.location == resource.data.location &&
+                      request.resource.data.imageUrl == resource.data.imageUrl &&
+                      request.resource.data.tags == resource.data.tags &&
+                      request.resource.data.ticketPrice == resource.data.ticketPrice &&
+                      request.resource.data.ticketLimit == resource.data.ticketLimit &&
+                      request.resource.data.createdBy == resource.data.createdBy;
+      
+       match /comments/{commentId} {
+         allow read: if request.auth != null;
+         allow create: if request.auth != null;
+       }
     }
-
     match /bookings/{bookingId} {
-      // Users can only create their own bookings
-      allow create: if isOwner(request.resource.data.userId);
-      // Users can only read their own bookings
-      allow read: if isOwner(resource.data.userId);
+        // Users can create their own booking
+        allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+        // Users can only read their own bookings
+        allow read: if request.auth != null && resource.data.userId == request.auth.uid;
     }
   }
 }
