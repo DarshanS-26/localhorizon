@@ -28,6 +28,7 @@ const eventSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
   description: z.string().min(10, "Description must be at least 10 characters"),
   date: z.date({ required_error: "A date is required." }),
+  time: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, { message: "Invalid time format. Use HH:MM" }),
   location: z.string().min(3, "Location is required"),
   tags: z.array(z.string()).min(1, "At least one tag is required"),
   ticketPrice: z.coerce.number().min(0, "Price must be a positive number"),
@@ -58,9 +59,11 @@ export default function EditEventPage() {
 
         if (eventDocSnap.exists()) {
             const eventData = eventDocSnap.data() as Event;
+            const date = eventData.date.toDate();
             form.reset({
                 ...eventData,
-                date: eventData.date.toDate(),
+                date: date,
+                time: format(date, "HH:mm"),
             });
             setTags(eventData.tags);
         } else {
@@ -94,9 +97,17 @@ export default function EditEventPage() {
     setIsLoading(true);
     try {
         const eventRef = doc(db, "events", eventId);
+        
+        const [hours, minutes] = values.time.split(':').map(Number);
+        const combinedDateTime = new Date(values.date);
+        combinedDateTime.setHours(hours);
+        combinedDateTime.setMinutes(minutes);
+
+        const { time, ...valuesToSubmit } = values;
+        
         await updateDoc(eventRef, {
-            ...values,
-            date: Timestamp.fromDate(values.date),
+            ...valuesToSubmit,
+            date: Timestamp.fromDate(combinedDateTime),
         });
 
         toast({
@@ -187,37 +198,44 @@ export default function EditEventPage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <div className="space-y-2">
-                <Label htmlFor="date">Date & Time</Label>
-                 <Controller
-                    control={form.control}
-                    name="date"
-                    render={({ field }) => (
-                     <Popover>
-                        <PopoverTrigger asChild>
-                          <Button
-                            variant={"outline"}
-                            className={cn(
-                              "w-full justify-start text-left font-normal",
-                              !field.value && "text-muted-foreground"
-                            )}
-                          >
-                            <CalendarIcon className="mr-2 h-4 w-4" />
-                            {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0">
-                          <Calendar
-                            mode="single"
-                            selected={field.value}
-                            onSelect={field.onChange}
-                            initialFocus
-                          />
-                        </PopoverContent>
-                      </Popover>
-                    )}
-                  />
-                  {form.formState.errors.date && <p className="text-sm text-destructive">{form.formState.errors.date.message}</p>}
+              <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2 col-span-2 sm:col-span-1">
+                    <Label htmlFor="date">Date</Label>
+                     <Controller
+                        control={form.control}
+                        name="date"
+                        render={({ field }) => (
+                         <Popover>
+                            <PopoverTrigger asChild>
+                              <Button
+                                variant={"outline"}
+                                className={cn(
+                                  "w-full justify-start text-left font-normal",
+                                  !field.value && "text-muted-foreground"
+                                )}
+                              >
+                                <CalendarIcon className="mr-2 h-4 w-4" />
+                                {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
+                              </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0">
+                              <Calendar
+                                mode="single"
+                                selected={field.value}
+                                onSelect={field.onChange}
+                                initialFocus
+                              />
+                            </PopoverContent>
+                          </Popover>
+                        )}
+                      />
+                      {form.formState.errors.date && <p className="text-sm text-destructive">{form.formState.errors.date.message}</p>}
+                  </div>
+                   <div className="space-y-2 col-span-2 sm:col-span-1">
+                    <Label htmlFor="time">Time</Label>
+                    <Input id="time" {...form.register("time")} placeholder="HH:MM" />
+                    {form.formState.errors.time && <p className="text-sm text-destructive">{form.formState.errors.time.message}</p>}
+                  </div>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="location">Location</Label>

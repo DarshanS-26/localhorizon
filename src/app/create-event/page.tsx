@@ -17,7 +17,7 @@ import { Calendar as CalendarIcon, Loader2, X as XIcon } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
-import { format } from "date-fns";
+import { format, parse } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/context/AuthContext";
 
@@ -25,6 +25,7 @@ const eventSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
   description: z.string().min(10, "Description must be at least 10 characters"),
   date: z.date({ required_error: "A date is required." }),
+  time: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, { message: "Invalid time format. Use HH:MM" }),
   location: z.string().min(3, "Location is required"),
   imageUrl: z.string().url("An image is required"),
   tags: z.array(z.string()).min(1, "At least one tag is required"),
@@ -45,6 +46,7 @@ export default function CreateEventPage() {
       title: "",
       description: "",
       date: new Date(),
+      time: "18:00",
       location: "",
       imageUrl: "",
       tags: [],
@@ -75,9 +77,16 @@ export default function CreateEventPage() {
     }
     setIsLoading(true);
     try {
+      const [hours, minutes] = values.time.split(':').map(Number);
+      const combinedDateTime = new Date(values.date);
+      combinedDateTime.setHours(hours);
+      combinedDateTime.setMinutes(minutes);
+
+      const { time, ...valuesToSubmit } = values;
+
       await addDoc(collection(db, "events"), {
-          ...values,
-          date: Timestamp.fromDate(values.date),
+          ...valuesToSubmit,
+          date: Timestamp.fromDate(combinedDateTime),
           ticketsBooked: 0,
           createdBy: user.uid,
           createdAt: Timestamp.now(),
@@ -159,38 +168,45 @@ export default function CreateEventPage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <div className="space-y-2">
-                <Label htmlFor="date">Date</Label>
-                 <Controller
-                    control={form.control}
-                    name="date"
-                    render={({ field }) => (
-                     <Popover>
-                        <PopoverTrigger asChild>
-                          <Button
-                            variant={"outline"}
-                            className={cn(
-                              "w-full justify-start text-left font-normal",
-                              !field.value && "text-muted-foreground"
-                            )}
-                          >
-                            <CalendarIcon className="mr-2 h-4 w-4" />
-                            {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0">
-                          <Calendar
-                            mode="single"
-                            selected={field.value}
-                            onSelect={field.onChange}
-                            initialFocus
-                          />
-                        </PopoverContent>
-                      </Popover>
-                    )}
-                  />
-                  {form.formState.errors.date && <p className="text-sm text-destructive">{form.formState.errors.date.message}</p>}
-              </div>
+               <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2 col-span-2 sm:col-span-1">
+                    <Label htmlFor="date">Date</Label>
+                    <Controller
+                        control={form.control}
+                        name="date"
+                        render={({ field }) => (
+                         <Popover>
+                            <PopoverTrigger asChild>
+                              <Button
+                                variant={"outline"}
+                                className={cn(
+                                  "w-full justify-start text-left font-normal",
+                                  !field.value && "text-muted-foreground"
+                                )}
+                              >
+                                <CalendarIcon className="mr-2 h-4 w-4" />
+                                {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
+                              </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0">
+                              <Calendar
+                                mode="single"
+                                selected={field.value}
+                                onSelect={field.onChange}
+                                initialFocus
+                              />
+                            </PopoverContent>
+                          </Popover>
+                        )}
+                      />
+                      {form.formState.errors.date && <p className="text-sm text-destructive">{form.formState.errors.date.message}</p>}
+                  </div>
+                  <div className="space-y-2 col-span-2 sm:col-span-1">
+                    <Label htmlFor="time">Time</Label>
+                    <Input id="time" {...form.register("time")} placeholder="HH:MM" />
+                    {form.formState.errors.time && <p className="text-sm text-destructive">{form.formState.errors.time.message}</p>}
+                  </div>
+                </div>
               <div className="space-y-2">
                 <Label htmlFor="location">Location</Label>
                 <Input id="location" {...form.register("location")} placeholder="e.g. Central Park, New York" />

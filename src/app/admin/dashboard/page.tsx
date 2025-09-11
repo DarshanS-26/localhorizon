@@ -126,7 +126,7 @@ export default function AdminDashboard() {
                 events.map(event => (
                   <TableRow key={event.id}>
                     <TableCell className="font-medium">{event.title}</TableCell>
-                    <TableCell>{event.date.toDate ? format(event.date.toDate(), "PPP") : 'Invalid Date'}</TableCell>
+                    <TableCell>{event.date.toDate ? format(event.date.toDate(), "PPp") : 'Invalid Date'}</TableCell>
                     <TableCell>{event.location}</TableCell>
                     <TableCell>
                       {event.ticketsBooked} / {event.ticketLimit}
