@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2, User, Mail, Shield, Bookmark, Ticket, CalendarPlus } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { useState, useEffect } from "react";
-import type { Event } from "@/lib/types";
+import type { Event, Booking } from "@/lib/types";
 import { collection, query, where, getDocs } from "firebase/firestore";
 import Link from "next/link";
 import { format } from "date-fns";
@@ -17,38 +17,53 @@ import { format } from "date-fns";
 function UserEvents({ userId }: { userId: string }) {
     const { db, userProfile } = useAuth();
     const [savedEvents, setSavedEvents] = useState<Event[]>([]);
-    const [loading, setLoading] = useState(true);
+    const [bookedTickets, setBookedTickets] = useState<Booking[]>([]);
+    const [loadingSaved, setLoadingSaved] = useState(true);
+    const [loadingBooked, setLoadingBooked] = useState(true);
 
     useEffect(() => {
-        if (!db || !userProfile || !userProfile.bookmarkedEvents || userProfile.bookmarkedEvents.length === 0) {
-            setLoading(false);
-            setSavedEvents([]);
+        if (!db || !userProfile) {
+            setLoadingSaved(false);
+            setLoadingBooked(false);
             return;
         }
 
+        // Fetch Saved Events
         const fetchSavedEvents = async () => {
-            setLoading(true);
+            setLoadingSaved(true);
             const eventIds = userProfile.bookmarkedEvents || [];
-            if (eventIds.length === 0) {
-                setLoading(false);
-                return;
+            if (eventIds.length > 0) {
+                const eventsQuery = query(collection(db, "events"), where("__name__", "in", eventIds));
+                const snapshot = await getDocs(eventsQuery);
+                const eventData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Event));
+                setSavedEvents(eventData);
+            } else {
+                setSavedEvents([]);
             }
-            const eventsQuery = query(collection(db, "events"), where("__name__", "in", eventIds));
-            const snapshot = await getDocs(eventsQuery);
-            const eventData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Event));
-            setSavedEvents(eventData);
-            setLoading(false);
+            setLoadingSaved(false);
         };
-
+        
+        // Fetch Booked Tickets
+        const fetchBookedTickets = async () => {
+            setLoadingBooked(true);
+            const bookingsQuery = query(collection(db, "bookings"), where("userId", "==", userId));
+            const snapshot = await getDocs(bookingsQuery);
+            const bookingData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Booking));
+            setBookedTickets(bookingData);
+            setLoadingBooked(false);
+        };
+        
         fetchSavedEvents();
-    }, [db, userProfile]);
+        fetchBookedTickets();
+
+    }, [db, userProfile, userId]);
 
     return (
         <>
             <div className="mt-12">
                 <h2 className="text-2xl font-headline font-semibold mb-6">Saved Events</h2>
                 <Card>
-                    {loading ? (
+                    {loadingSaved ? (
                          <CardContent className="p-10 text-center text-muted-foreground">
                             <Loader2 className="w-12 h-12 mx-auto mb-4 animate-spin" />
                             <h3 className="text-lg font-semibold">Loading Saved Events...</h3>
@@ -80,11 +95,32 @@ function UserEvents({ userId }: { userId: string }) {
             <div className="mt-12">
                 <h2 className="text-2xl font-headline font-semibold mb-6">My Bookings</h2>
                 <Card>
-                    <CardContent className="p-10 text-center text-muted-foreground">
-                        <Ticket className="w-12 h-12 mx-auto mb-4" />
-                        <h3 className="text-lg font-semibold">No Booked Tickets</h3>
-                        <p>You haven't booked any tickets yet. Find an event and book your spot!</p>
-                    </CardContent>
+                   {loadingBooked ? (
+                         <CardContent className="p-10 text-center text-muted-foreground">
+                            <Loader2 className="w-12 h-12 mx-auto mb-4 animate-spin" />
+                            <h3 className="text-lg font-semibold">Loading Your Bookings...</h3>
+                        </CardContent>
+                    ) : bookedTickets.length > 0 ? (
+                        <CardContent className="p-4">
+                            <ul className="space-y-4">
+                                {bookedTickets.map(booking => (
+                                    <li key={booking.id} className="flex justify-between items-center p-3 rounded-lg hover:bg-muted/50">
+                                        <div>
+                                            <Link href={`/events/${booking.eventId}`} className="font-semibold hover:underline">{booking.eventTitle}</Link>
+                                            <p className="text-sm text-muted-foreground">{format(booking.eventDate.toDate(), "PPp")}</p>
+                                        </div>
+                                        <Badge variant="default">Booked</Badge>
+                                    </li>
+                                ))}
+                            </ul>
+                        </CardContent>
+                    ) : (
+                        <CardContent className="p-10 text-center text-muted-foreground">
+                            <Ticket className="w-12 h-12 mx-auto mb-4" />
+                            <h3 className="text-lg font-semibold">No Booked Tickets</h3>
+                            <p>You haven't booked any tickets yet. Find an event and book your spot!</p>
+                        </CardContent>
+                    )}
                 </Card>
             </div>
         </>

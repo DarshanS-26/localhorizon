@@ -7,6 +7,7 @@ export interface UserProfile {
   photoURL?: string;
   role: 'user' | 'admin';
   bookmarkedEvents?: string[];
+  bookedEvents?: string[];
 }
 
 export interface Event {
@@ -39,7 +40,8 @@ export interface Booking {
     id: string;
     userId: string;
     eventId: string;
-    email: string;
+    eventTitle: string;
+    eventDate: Timestamp;
     quantity: number;
     amountPaid: number;
     paymentStatus: 'pending' | 'success' | 'failed';

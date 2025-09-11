@@ -4,7 +4,7 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import { format } from "date-fns";
-import { doc, getDoc, DocumentData } from "firebase/firestore";
+import { doc, getDoc, runTransaction, collection, addDoc, serverTimestamp } from "firebase/firestore";
 import type { Event } from "@/lib/types";
 import { Calendar, MapPin, Tag, ArrowLeft, Ticket, Users, ShieldAlert, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -16,15 +16,30 @@ import CommentSection from "@/components/events/CommentSection";
 import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter, useParams } from "next/navigation";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { useToast } from "@/hooks/use-toast";
+
 
 export default function EventPage() {
   const { user, userProfile, loading: authLoading, db } = useAuth();
   const router = useRouter();
   const params = useParams();
+  const { toast } = useToast();
   const eventId = params.id as string;
   const [event, setEvent] = useState<Event | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [isBooking, setIsBooking] = useState(false);
 
   useEffect(() => {
     if (authLoading) return;
@@ -51,6 +66,74 @@ export default function EventPage() {
     };
     fetchEvent();
   }, [eventId, user, authLoading, router, db]);
+
+  const handleBookNow = async () => {
+    if (!db || !user || !event) return;
+    setIsBooking(true);
+
+    try {
+      // Simulate payment gateway interaction here
+      // In a real app, you would redirect to a payment provider
+      // and handle the callback via a webhook or a redirect URL.
+
+      await runTransaction(db, async (transaction) => {
+        const eventRef = doc(db, "events", eventId);
+        const eventDoc = await transaction.get(eventRef);
+
+        if (!eventDoc.exists()) {
+          throw "Event does not exist!";
+        }
+
+        const currentEventData = eventDoc.data() as Event;
+        const newTicketsBooked = (currentEventData.ticketsBooked || 0) + 1;
+
+        if (newTicketsBooked > currentEventData.ticketLimit) {
+          throw "Sorry, this event is sold out!";
+        }
+
+        // Update event with new booking count
+        transaction.update(eventRef, { ticketsBooked: newTicketsBooked });
+
+        // Create a booking record
+        const bookingRef = doc(collection(db, "bookings"));
+        transaction.set(bookingRef, {
+          userId: user.uid,
+          eventId: eventId,
+          eventTitle: currentEventData.title,
+          eventDate: currentEventData.date,
+          quantity: 1,
+          amountPaid: currentEventData.ticketPrice,
+          paymentStatus: 'success',
+          timestamp: serverTimestamp(),
+        });
+        
+        // Update user's bookedEvents
+        const userRef = doc(db, "users", user.uid);
+        transaction.update(userRef, {
+            bookedEvents: [...(userProfile?.bookedEvents || []), eventId]
+        });
+      });
+      
+      // Update local state to reflect the change
+      setEvent(prev => prev ? { ...prev, ticketsBooked: prev.ticketsBooked + 1 } : null);
+
+      toast({
+        title: "Booking Successful!",
+        description: `Your ticket for "${event.title}" has been confirmed.`,
+      });
+
+    } catch (error: any) {
+      console.error("Booking failed:", error);
+      toast({
+        title: "Booking Failed",
+        description: typeof error === 'string' ? error : "Could not complete your booking. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsBooking(false);
+    }
+  };
+
 
   if (loading || authLoading) {
     return (
@@ -85,6 +168,7 @@ export default function EventPage() {
   const isUser = userProfile?.role === 'user';
   const isAdmin = userProfile?.role === 'admin';
   const eventDate = event.date && 'toDate' in event.date ? event.date.toDate() : new Date();
+  const isAlreadyBooked = userProfile?.bookedEvents?.includes(eventId) ?? false;
 
 
   return (
@@ -163,10 +247,32 @@ export default function EventPage() {
                                         </span>
                                     </div>
                                 </div>
-                                <Button size="lg" className="w-full mt-6" disabled={ticketsAvailable <= 0 || !isUser}>
-                                    {isAdmin && <ShieldAlert className="mr-2 h-4 w-4" />}
-                                    {isAdmin ? "Admin View" : (ticketsAvailable > 0 ? "Book Now" : "Sold Out")}
-                                </Button>
+                                <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <Button size="lg" className="w-full mt-6" disabled={ticketsAvailable <= 0 || !isUser || isAlreadyBooked}>
+                                             {isAdmin && <ShieldAlert className="mr-2 h-4 w-4" />}
+                                              {isBooking && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                             {isAdmin ? "Admin View" : 
+                                                 isAlreadyBooked ? "Already Booked" :
+                                                 ticketsAvailable > 0 ? "Book Now" : "Sold Out"}
+                                        </Button>
+                                    </AlertDialogTrigger>
+                                     <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                        <AlertDialogTitle>Confirm Your Booking</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                            You are about to book a ticket for <span className="font-bold">{event.title}</span>.
+                                            The total amount is <span className="font-bold">₹{event.ticketPrice.toFixed(2)}</span>.
+                                        </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                        <AlertDialogAction onClick={handleBookNow}>
+                                            Confirm & Book
+                                        </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
                                 {!isUser && !isAdmin && (
                                   <p className="text-xs text-center mt-2 text-muted-foreground">
                                       Login as a user to book.
