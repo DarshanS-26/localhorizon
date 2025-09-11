@@ -1,7 +1,7 @@
 
 "use client";
 
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, ReactNode, Dispatch, SetStateAction } from 'react';
 import type { User } from 'firebase/auth';
 import { onAuthStateChanged, signOut, type Auth } from 'firebase/auth';
 import { doc, onSnapshot, type Firestore } from 'firebase/firestore';
@@ -12,6 +12,7 @@ import { useRouter } from 'next/navigation';
 interface AuthContextType {
   user: User | null;
   userProfile: UserProfile | null;
+  setUserProfile: Dispatch<SetStateAction<UserProfile | null>>;
   loading: boolean;
   logout: () => void;
   auth: Auth | null;
@@ -21,6 +22,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType>({
   user: null,
   userProfile: null,
+  setUserProfile: () => {},
   loading: true,
   logout: () => {},
   auth: null,
@@ -83,6 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = {
     user,
     userProfile,
+    setUserProfile,
     loading,
     logout,
     auth: firebaseAuth,

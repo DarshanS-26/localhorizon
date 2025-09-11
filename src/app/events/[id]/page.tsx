@@ -5,7 +5,7 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import { format } from "date-fns";
 import { doc, getDoc, runTransaction, collection, addDoc, serverTimestamp } from "firebase/firestore";
-import type { Event } from "@/lib/types";
+import type { Event, UserProfile } from "@/lib/types";
 import { Calendar, MapPin, Tag, ArrowLeft, Ticket, Users, ShieldAlert, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,7 +31,7 @@ import { useToast } from "@/hooks/use-toast";
 
 
 export default function EventPage() {
-  const { user, userProfile, loading: authLoading, db } = useAuth();
+  const { user, userProfile, setUserProfile, loading: authLoading, db } = useAuth();
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
@@ -72,23 +72,31 @@ export default function EventPage() {
     setIsBooking(true);
 
     try {
-      // Simulate payment gateway interaction here
-      // In a real app, you would redirect to a payment provider
-      // and handle the callback via a webhook or a redirect URL.
-
       await runTransaction(db, async (transaction) => {
         const eventRef = doc(db, "events", eventId);
+        const userRef = doc(db, "users", user.uid);
+
         const eventDoc = await transaction.get(eventRef);
+        const userDoc = await transaction.get(userRef);
 
         if (!eventDoc.exists()) {
           throw "Event does not exist!";
         }
+        if (!userDoc.exists()) {
+          throw "User does not exist!";
+        }
 
         const currentEventData = eventDoc.data() as Event;
+        const currentUserData = userDoc.data() as UserProfile;
+
         const newTicketsBooked = (currentEventData.ticketsBooked || 0) + 1;
 
         if (newTicketsBooked > currentEventData.ticketLimit) {
           throw "Sorry, this event is sold out!";
+        }
+        
+        if (currentUserData.bookedEvents?.includes(eventId)) {
+            throw "You have already booked this event.";
         }
 
         // Update event with new booking count
@@ -108,14 +116,15 @@ export default function EventPage() {
         });
         
         // Update user's bookedEvents
-        const userRef = doc(db, "users", user.uid);
+        const newBookedEvents = [...(currentUserData.bookedEvents || []), eventId];
         transaction.update(userRef, {
-            bookedEvents: [...(userProfile?.bookedEvents || []), eventId]
+            bookedEvents: newBookedEvents
         });
       });
       
       // Update local state to reflect the change
       setEvent(prev => prev ? { ...prev, ticketsBooked: prev.ticketsBooked + 1 } : null);
+      setUserProfile(prev => prev ? { ...prev, bookedEvents: [...(prev.bookedEvents || []), eventId] } : null);
 
       toast({
         title: "Booking Successful!",
