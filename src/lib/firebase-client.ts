@@ -2,7 +2,6 @@
 import { initializeApp, getApps, getApp, type FirebaseApp } from "firebase/app";
 import { getAuth, type Auth } from "firebase/auth";
 import { getFirestore, type Firestore } from "firebase/firestore";
-import { getStorage, type FirebaseStorage } from "firebase/storage";
 
 // Your web app's Firebase configuration
 // This is NOT sensitive data and can be publicly exposed.
@@ -26,7 +25,6 @@ const getAppInstance = (): FirebaseApp => {
 
 let authInstance: Auth | null = null;
 let dbInstance: Firestore | null = null;
-let storageInstance: FirebaseStorage | null = null;
 
 export const getAuthInstance = (): Auth => {
     if (!authInstance) {
@@ -40,11 +38,4 @@ export const getFirestoreInstance = (): Firestore => {
         dbInstance = getFirestore(getAppInstance());
     }
     return dbInstance;
-}
-
-export const getStorageInstance = (): FirebaseStorage => {
-    if (!storageInstance) {
-        storageInstance = getStorage(getAppInstance());
-    }
-    return storageInstance;
 }
