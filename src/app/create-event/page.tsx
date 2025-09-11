@@ -32,7 +32,7 @@ const eventSchema = z.object({
   date: z.date({ required_error: "A date is required." }),
   time: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, { message: "Invalid time format. Use HH:MM" }),
   location: z.string().min(3, "Location is required"),
-  imageUrl: z.string().url("An image is required"),
+  imageUrl: z.string().url("An image is required").or(z.literal("file-selected")),
   tags: z.array(z.string()).min(1, "At least one tag is required"),
   ticketPrice: z.coerce.number().min(0, "Price must be a positive number"),
   ticketLimit: z.coerce.number().int().min(1, "Ticket limit must be at least 1"),
@@ -228,7 +228,7 @@ export default function CreateEventPage() {
                     </div>
                 )}
                 {uploadProgress !== null && <Progress value={uploadProgress} className="w-full" />}
-                {form.formState.errors.imageUrl && <p className="text-sm text-destructive">{form.formState.errors.imageUrl.message}</p>}
+                {form.formState.errors.imageUrl?.message === 'An image is required' && <p className="text-sm text-destructive">{form.formState.errors.imageUrl.message}</p>}
             </div>
 
             <div className="space-y-4">
