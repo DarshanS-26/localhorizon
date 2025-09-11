@@ -7,6 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { LayoutDashboard } from "lucide-react";
+import Search from "@/components/layout/Search";
 
 export default function Home() {
   const searchParams = useSearchParams();
@@ -29,6 +30,9 @@ export default function Home() {
           </Button>
         )}
       </div>
+       <div className="md:hidden mb-8">
+            <Search />
+        </div>
       <EventListClient searchTerm={searchTerm} />
     </div>
   );

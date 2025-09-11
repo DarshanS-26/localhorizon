@@ -6,6 +6,7 @@ import { CalendarDays, Bookmark, LayoutDashboard } from 'lucide-react';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import UserNav from './UserNav';
 import { useAuth } from '@/context/AuthContext';
+import Search from './Search';
 
 function MainNavLinks() {
     const { userProfile } = useAuth();
@@ -38,10 +39,13 @@ export default function Header() {
             Local Horizon
           </span>
         </Link>
-        <div className="flex-grow">
+        <div className="hidden md:flex flex-grow">
             <MainNavLinks />
         </div>
-        <div className="flex flex-1 items-center justify-end space-x-4">
+        <div className="flex flex-1 items-center justify-center md:justify-end space-x-4">
+          <div className="w-full max-w-sm">
+             <Search />
+          </div>
           <nav className="flex items-center space-x-2">
             <ThemeToggle />
             <UserNav />
