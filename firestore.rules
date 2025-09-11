@@ -2,51 +2,45 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    function isUser(userId) {
-      return request.auth != null && request.auth.uid == userId;
-    }
-
-    function isAdmin() {
-      return request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
-    }
     
+    // Checks if the user is authenticated.
     function isAuth() {
       return request.auth != null;
     }
+    
+    // Checks if the user's role is 'admin'.
+    // The role is stored in the users collection.
+    function isAdmin() {
+      return isAuth() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
 
-    // Users can read/write their own profile.
+    // A user can only read and write their own profile.
     match /users/{userId} {
-      allow read, write: if isUser(userId);
+      allow read, write: if isAuth() && request.auth.uid == userId;
     }
 
     match /events/{eventId} {
-      // Any authenticated user can get a single event or list all events.
+      // ANY authenticated user can read events.
       allow get, list: if isAuth();
 
-      // Only admins can create, update, or delete events.
-      allow create, delete: if isAdmin();
-      
-      // Allow users to book tickets (update) ONLY by incrementing ticketsBooked by 1
-      // and not changing any other field.
-      // This is a special exception to the admin-only update rule.
-      allow update: if (isAdmin() || 
-                      (isAuth() && 
-                       request.resource.data.ticketsBooked == resource.data.ticketsBooked + 1 &&
-                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ticketsBooked'])));
+      // ONLY admins can create, update, or delete events.
+      // This also allows users to book tickets (update ticketsBooked).
+      allow write: if isAdmin();
+      allow update: if isAuth() && 
+                      request.resource.data.ticketsBooked == resource.data.ticketsBooked + 1 &&
+                      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ticketsBooked']);
     }
     
-    // Any authenticated user can read comments.
-    // Users can only create comments for themselves.
     match /events/{eventId}/comments/{commentId} {
       allow read, list: if isAuth();
       allow create: if isAuth() && request.resource.data.authorId == request.auth.uid;
     }
     
-    // Users can create bookings for themselves and read their own bookings.
     match /bookings/{bookingId} {
-      allow list, read: if isAuth() && resource.data.userId == request.auth.uid;
-      allow create: if isAuth() && request.resource.data.userId == request.auth.uid;
+        // Users can create bookings for themselves.
+        allow create: if isAuth() && request.resource.data.userId == request.auth.uid;
+        // Users can only read their own bookings.
+        allow read, list: if isAuth() && resource.data.userId == request.auth.uid;
     }
   }
 }
