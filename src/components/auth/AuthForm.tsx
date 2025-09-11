@@ -11,6 +11,7 @@ import {
   signInWithEmailAndPassword,
   GoogleAuthProvider,
   signInWithPopup,
+  sendPasswordResetEmail,
 } from "firebase/auth";
 import { doc, setDoc, getDoc, serverTimestamp, updateDoc } from "firebase/firestore";
 import { useAuth } from "@/context/AuthContext";
@@ -191,6 +192,35 @@ export default function AuthForm({ mode }: AuthFormProps) {
     }
   }
 
+  const handleForgotPassword = async () => {
+    if (!auth) return;
+    const email = form.getValues("email");
+    if (!email) {
+      toast({
+        title: "Email required",
+        description: "Please enter your email address to reset your password.",
+        variant: "destructive",
+      });
+      return;
+    }
+    setIsLoading(true);
+    try {
+      await sendPasswordResetEmail(auth, email);
+      toast({
+        title: "Password Reset Email Sent",
+        description: "Check your inbox for a link to reset your password.",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Could not send password reset email.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
     <Card className="w-full max-w-md mx-auto">
       <CardHeader className="text-center">
@@ -216,7 +246,19 @@ export default function AuthForm({ mode }: AuthFormProps) {
             )}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
+            <div className="flex items-center justify-between">
+               <Label htmlFor="password">Password</Label>
+               {mode === 'login' && (
+                 <Button
+                    type="button"
+                    variant="link"
+                    className="p-0 h-auto text-xs text-primary"
+                    onClick={handleForgotPassword}
+                  >
+                    Forgot password?
+                  </Button>
+               )}
+            </div>
             <Input
               id="password"
               type="password"
@@ -274,3 +316,5 @@ export default function AuthForm({ mode }: AuthFormProps) {
     </Card>
   );
 }
+
+  
