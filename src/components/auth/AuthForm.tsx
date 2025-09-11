@@ -112,6 +112,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
           role: role,
           createdAt: serverTimestamp(),
           bookmarkedEvents: [],
+          bookedEvents: [],
         });
         toast({
             title: 'Account created!',
@@ -168,6 +169,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
           role: role,
           createdAt: serverTimestamp(),
           bookmarkedEvents: [],
+          bookedEvents: [],
         });
       } else {
          // If user exists, check and update their role
@@ -318,3 +320,5 @@ export default function AuthForm({ mode }: AuthFormProps) {
 }
 
   
+
+    
