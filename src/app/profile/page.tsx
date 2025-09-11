@@ -102,17 +102,19 @@ export default function ProfilePage() {
     const { user, userProfile, loading } = useAuth();
     const router = useRouter();
 
-    if (loading) {
+    useEffect(() => {
+        if (!loading && !user) {
+            router.push('/login');
+        }
+    }, [user, loading, router]);
+
+
+    if (loading || !user || !userProfile) {
         return (
             <div className="flex justify-center items-center h-64">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
             </div>
         );
-    }
-
-    if (!user || !userProfile) {
-        router.push('/login');
-        return null;
     }
     
     const getInitials = (name?: string | null) => {
