@@ -28,6 +28,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
+import { sendBookingConfirmation } from "@/ai/flows/send-booking-confirmation-flow";
 
 
 export default function EventPage() {
@@ -68,40 +69,44 @@ export default function EventPage() {
   }, [eventId, user, authLoading, router, db]);
 
   const handleBookNow = async () => {
-    if (!db || !user || !event) return;
+    if (!db || !user || !userProfile || !event) return;
     setIsBooking(true);
 
     try {
       await runTransaction(db, async (transaction) => {
         const eventRef = doc(db, "events", eventId);
         const userRef = doc(db, "users", user.uid);
-
-        const eventDoc = await transaction.get(eventRef);
+        
         const userDoc = await transaction.get(userRef);
+        const eventDoc = await transaction.get(eventRef);
 
-        if (!eventDoc.exists()) {
-          throw "Event does not exist!";
-        }
         if (!userDoc.exists()) {
           throw "User does not exist!";
         }
-
-        const currentEventData = eventDoc.data() as Event;
-        const currentUserData = userDoc.data() as UserProfile;
-
-        const newTicketsBooked = (currentEventData.ticketsBooked || 0) + 1;
-
-        if (newTicketsBooked > currentEventData.ticketLimit) {
-          throw "Sorry, this event is sold out!";
+        if (!eventDoc.exists()) {
+          throw "Event does not exist!";
         }
+
+        const currentUserData = userDoc.data() as UserProfile;
+        const currentEventData = eventDoc.data() as Event;
         
+        // **Critical Check**: See if user already booked this event first.
         if (currentUserData.bookedEvents?.includes(eventId)) {
             throw "You have already booked this event.";
+        }
+
+        const newTicketsBooked = (currentEventData.ticketsBooked || 0) + 1;
+        if (newTicketsBooked > currentEventData.ticketLimit) {
+          throw "Sorry, this event is sold out!";
         }
 
         // Update event with new booking count
         transaction.update(eventRef, { ticketsBooked: newTicketsBooked });
 
+        // Update user's bookedEvents list
+        const newBookedEvents = [...(currentUserData.bookedEvents || []), eventId];
+        transaction.update(userRef, { bookedEvents: newBookedEvents });
+        
         // Create a booking record
         const bookingRef = doc(collection(db, "bookings"));
         transaction.set(bookingRef, {
@@ -114,15 +119,9 @@ export default function EventPage() {
           paymentStatus: 'success',
           timestamp: serverTimestamp(),
         });
-        
-        // Update user's bookedEvents
-        const newBookedEvents = [...(currentUserData.bookedEvents || []), eventId];
-        transaction.update(userRef, {
-            bookedEvents: newBookedEvents
-        });
       });
       
-      // Update local state to reflect the change
+      // Update local state to reflect the changes
       setEvent(prev => prev ? { ...prev, ticketsBooked: prev.ticketsBooked + 1 } : null);
       setUserProfile(prev => prev ? { ...prev, bookedEvents: [...(prev.bookedEvents || []), eventId] } : null);
 
@@ -130,6 +129,16 @@ export default function EventPage() {
         title: "Booking Successful!",
         description: `Your ticket for "${event.title}" has been confirmed.`,
       });
+
+      // Asynchronously send confirmation email, no need to await
+      sendBookingConfirmation({
+          userEmail: user.email!,
+          userName: userProfile.displayName || 'Valued Customer',
+          eventTitle: event.title,
+          eventDate: format(event.date.toDate(), "EEEE, MMMM d, yyyy 'at' h:mm a"),
+          eventLocation: event.location
+      }).catch(err => console.error("Email sending failed:", err));
+
 
     } catch (error: any) {
       console.error("Booking failed:", error);
