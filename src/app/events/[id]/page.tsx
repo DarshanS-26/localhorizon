@@ -149,7 +149,7 @@ export default function EventPage() {
                                             <span className="font-medium">Price</span>
                                         </div>
                                         <span className="font-bold text-lg">
-                                            {event.ticketPrice > 0 ? `$${event.ticketPrice.toFixed(2)}` : "Free"}
+                                            {event.ticketPrice > 0 ? `₹${event.ticketPrice.toFixed(2)}` : "Free"}
                                         </span>
                                     </div>
                                     <Separator />

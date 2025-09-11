@@ -210,8 +210,8 @@ export default function CreateEventPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
-                    <Label htmlFor="ticketPrice">Ticket Price ($)</Label>
-                    <Input id="ticketPrice" type="number" {...form.register("ticketPrice")} placeholder="e.g. 25" />
+                    <Label htmlFor="ticketPrice">Ticket Price (₹)</Label>
+                    <Input id="ticketPrice" type="number" {...form.register("ticketPrice")} placeholder="e.g. 500" />
                     {form.formState.errors.ticketPrice && <p className="text-sm text-destructive">{form.formState.errors.ticketPrice.message}</p>}
                 </div>
                 <div className="space-y-2">

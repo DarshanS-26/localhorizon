@@ -253,7 +253,7 @@ export default function EditEventPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
-                    <Label htmlFor="ticketPrice">Ticket Price ($)</Label>
+                    <Label htmlFor="ticketPrice">Ticket Price (₹)</Label>
                     <Input id="ticketPrice" type="number" {...form.register("ticketPrice")} />
                     {form.formState.errors.ticketPrice && <p className="text-sm text-destructive">{form.formState.errors.ticketPrice.message}</p>}
                 </div>
