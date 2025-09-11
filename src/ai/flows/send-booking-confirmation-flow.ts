@@ -7,6 +7,9 @@
  * - sendBookingConfirmation - A function that generates and sends a booking confirmation email.
  */
 
+import { config } from 'dotenv';
+config(); // Load environment variables from .env file
+
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { sendEmail } from '@/services/email';
