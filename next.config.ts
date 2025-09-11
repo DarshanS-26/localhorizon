@@ -23,6 +23,12 @@ const nextConfig: NextConfig = {
         port: '',
         pathname: '/**',
       },
+      {
+        protocol: 'https',
+        hostname: 'in.pinterest.com',
+        port: '',
+        pathname: '/**',
+      },
     ],
   },
 };
