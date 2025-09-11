@@ -90,7 +90,6 @@ export default function EventPage() {
         const currentUserData = userDoc.data() as UserProfile;
         const currentEventData = eventDoc.data() as Event;
         
-        // **Critical Check**: See if user already booked this event first.
         if (currentUserData.bookedEvents?.includes(eventId)) {
             throw "You have already booked this event.";
         }
@@ -100,14 +99,11 @@ export default function EventPage() {
           throw "Sorry, this event is sold out!";
         }
 
-        // Update event with new booking count
         transaction.update(eventRef, { ticketsBooked: newTicketsBooked });
 
-        // Update user's bookedEvents list
         const newBookedEvents = [...(currentUserData.bookedEvents || []), eventId];
         transaction.update(userRef, { bookedEvents: newBookedEvents });
         
-        // Create a booking record
         const bookingRef = doc(collection(db, "bookings"));
         transaction.set(bookingRef, {
           userId: user.uid,
@@ -121,7 +117,6 @@ export default function EventPage() {
         });
       });
       
-      // Update local state to reflect the changes
       setEvent(prev => prev ? { ...prev, ticketsBooked: prev.ticketsBooked + 1 } : null);
       setUserProfile(prev => prev ? { ...prev, bookedEvents: [...(prev.bookedEvents || []), eventId] } : null);
 
@@ -130,7 +125,6 @@ export default function EventPage() {
         description: `Your ticket for "${event.title}" has been confirmed.`,
       });
 
-      // Asynchronously send confirmation email, no need to await
       sendBookingConfirmation({
           userEmail: user.email!,
           userName: userProfile.displayName || 'Valued Customer',
