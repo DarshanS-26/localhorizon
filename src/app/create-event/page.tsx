@@ -21,6 +21,8 @@ import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/context/AuthContext";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { FormField, FormItem, FormControl, FormMessage } from "@/components/ui/form";
 
 const eventSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
@@ -29,10 +31,13 @@ const eventSchema = z.object({
   time: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, { message: "Invalid time format. Use HH:MM" }),
   location: z.string().min(3, "Location is required"),
   imageUrl: z.string().url("Please enter a valid URL"),
+  category: z.string({ required_error: "Please select a category." }),
   tags: z.array(z.string()).min(1, "At least one tag is required"),
   ticketPrice: z.coerce.number().min(0, "Price must be a positive number"),
   ticketLimit: z.coerce.number().int().min(1, "Ticket limit must be at least 1"),
 });
+
+const categories = ["music", "technology", "arts", "sports", "food", "community", "festival", "conference"];
 
 export default function CreateEventPage() {
   const router = useRouter();
@@ -68,6 +73,16 @@ export default function CreateEventPage() {
     const updatedTags = tags.filter(tag => tag !== tagToRemove);
     setTags(updatedTags);
     form.setValue("tags", updatedTags, { shouldValidate: true });
+  }
+  
+  const handleCategoryChange = (category: string) => {
+      form.setValue("category", category, { shouldValidate: true });
+      if (category && !tags.includes(category)) {
+          const otherTags = tags.filter(t => !categories.includes(t));
+          const newTags = [category, ...otherTags];
+          setTags(newTags);
+          form.setValue("tags", newTags, { shouldValidate: true });
+      }
   }
 
   async function onSubmit(values: z.infer<typeof eventSchema>) {
@@ -131,13 +146,38 @@ export default function CreateEventPage() {
               <Input id="imageUrl" {...form.register("imageUrl")} placeholder="https://example.com/image.png" />
               {form.formState.errors.imageUrl && <p className="text-sm text-destructive">{form.formState.errors.imageUrl.message}</p>}
             </div>
+
+            <FormField
+              control={form.control}
+              name="category"
+              render={({ field }) => (
+                <FormItem>
+                  <Label>Event Category</Label>
+                  <Select onValueChange={handleCategoryChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a category for your event" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {categories.map(category => (
+                        <SelectItem key={category} value={category}>
+                          {category.charAt(0).toUpperCase() + category.slice(1)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             
             <div className="space-y-4">
               <Label>Tags</Label>
               <SuggestTags description={description} onSuggest={handleSetTags} />
               <div className="flex flex-wrap gap-2">
                 {tags.map(tag => (
-                  <Badge key={tag} variant="secondary" className="pl-3 pr-1 py-1 text-sm">
+                  <Badge key={tag} variant={categories.includes(tag) ? "default" : "secondary"} className="pl-3 pr-1 py-1 text-sm">
                     {tag}
                     <button type="button" onClick={() => removeTag(tag)} className="ml-2 rounded-full hover:bg-muted-foreground/20 p-0.5">
                       <XIcon className="h-3 w-3" />
@@ -146,7 +186,7 @@ export default function CreateEventPage() {
                 ))}
               </div>
               <Input 
-                placeholder="Add tags and press enter..."
+                placeholder="Add more tags and press enter..."
                 onKeyDown={(e) => {
                     if (e.key === 'Enter') {
                         e.preventDefault();
@@ -233,3 +273,5 @@ export default function CreateEventPage() {
     </div>
   );
 }
+
+    
