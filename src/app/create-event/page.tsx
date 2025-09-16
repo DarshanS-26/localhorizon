@@ -22,7 +22,7 @@ import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/context/AuthContext";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { FormField, FormItem, FormControl, FormMessage } from "@/components/ui/form";
+import { Form, FormField, FormItem, FormControl, FormMessage } from "@/components/ui/form";
 
 const eventSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
@@ -128,146 +128,148 @@ export default function CreateEventPage() {
           <CardDescription>Fill out the details below to post a new event for the community.</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-            <div className="space-y-2">
-              <Label htmlFor="title">Event Title</Label>
-              <Input id="title" {...form.register("title")} placeholder="e.g. Summer Music Festival" />
-              {form.formState.errors.title && <p className="text-sm text-destructive">{form.formState.errors.title.message}</p>}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="description">Event Description</Label>
-              <Textarea id="description" {...form.register("description")} placeholder="Describe your event..." rows={5} />
-               {form.formState.errors.description && <p className="text-sm text-destructive">{form.formState.errors.description.message}</p>}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="imageUrl">Event Image URL</Label>
-              <Input id="imageUrl" {...form.register("imageUrl")} placeholder="https://example.com/image.png" />
-              {form.formState.errors.imageUrl && <p className="text-sm text-destructive">{form.formState.errors.imageUrl.message}</p>}
-            </div>
-
-            <FormField
-              control={form.control}
-              name="category"
-              render={({ field }) => (
-                <FormItem>
-                  <Label>Event Category</Label>
-                  <Select onValueChange={handleCategoryChange} defaultValue={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a category for your event" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {categories.map(category => (
-                        <SelectItem key={category} value={category}>
-                          {category.charAt(0).toUpperCase() + category.slice(1)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            
-            <div className="space-y-4">
-              <Label>Tags</Label>
-              <SuggestTags description={description} onSuggest={handleSetTags} />
-              <div className="flex flex-wrap gap-2">
-                {tags.map(tag => (
-                  <Badge key={tag} variant={categories.includes(tag) ? "default" : "secondary"} className="pl-3 pr-1 py-1 text-sm">
-                    {tag}
-                    <button type="button" onClick={() => removeTag(tag)} className="ml-2 rounded-full hover:bg-muted-foreground/20 p-0.5">
-                      <XIcon className="h-3 w-3" />
-                    </button>
-                  </Badge>
-                ))}
-              </div>
-              <Input 
-                placeholder="Add more tags and press enter..."
-                onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                        e.preventDefault();
-                        const newTag = e.currentTarget.value.trim();
-                        if (newTag) {
-                           handleSetTags([newTag]);
-                           e.currentTarget.value = "";
-                        }
-                    }
-                }}
-              />
-              {form.formState.errors.tags && <p className="text-sm text-destructive">{form.formState.errors.tags.message}</p>}
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2 col-span-2 sm:col-span-1">
-                    <Label htmlFor="date">Date</Label>
-                    <Controller
-                        control={form.control}
-                        name="date"
-                        render={({ field }) => (
-                         <Popover>
-                            <PopoverTrigger asChild>
-                              <Button
-                                variant={"outline"}
-                                className={cn(
-                                  "w-full justify-start text-left font-normal",
-                                  !field.value && "text-muted-foreground"
-                                )}
-                              >
-                                <CalendarIcon className="mr-2 h-4 w-4" />
-                                {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
-                              </Button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0">
-                              <Calendar
-                                mode="single"
-                                selected={field.value}
-                                onSelect={field.onChange}
-                                initialFocus
-                              />
-                            </PopoverContent>
-                          </Popover>
-                        )}
-                      />
-                      {form.formState.errors.date && <p className="text-sm text-destructive">{form.formState.errors.date.message}</p>}
-                  </div>
-                  <div className="space-y-2 col-span-2 sm:col-span-1">
-                    <Label htmlFor="time">Time</Label>
-                    <Input id="time" {...form.register("time")} placeholder="HH:MM" />
-                    {form.formState.errors.time && <p className="text-sm text-destructive">{form.formState.errors.time.message}</p>}
-                  </div>
-              </div>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
               <div className="space-y-2">
-                <Label htmlFor="location">Location</Label>
-                <Input id="location" {...form.register("location")} placeholder="e.g. Central Park, New York" />
-                {form.formState.errors.location && <p className="text-sm text-destructive">{form.formState.errors.location.message}</p>}
+                <Label htmlFor="title">Event Title</Label>
+                <Input id="title" {...form.register("title")} placeholder="e.g. Summer Music Festival" />
+                {form.formState.errors.title && <p className="text-sm text-destructive">{form.formState.errors.title.message}</p>}
               </div>
-            </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div className="space-y-2">
-                    <Label htmlFor="ticketPrice">Ticket Price (₹)</Label>
-                    <Input id="ticketPrice" type="number" {...form.register("ticketPrice")} placeholder="e.g. 500" />
-                    {form.formState.errors.ticketPrice && <p className="text-sm text-destructive">{form.formState.errors.ticketPrice.message}</p>}
+              <div className="space-y-2">
+                <Label htmlFor="description">Event Description</Label>
+                <Textarea id="description" {...form.register("description")} placeholder="Describe your event..." rows={5} />
+                {form.formState.errors.description && <p className="text-sm text-destructive">{form.formState.errors.description.message}</p>}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="imageUrl">Event Image URL</Label>
+                <Input id="imageUrl" {...form.register("imageUrl")} placeholder="https://example.com/image.png" />
+                {form.formState.errors.imageUrl && <p className="text-sm text-destructive">{form.formState.errors.imageUrl.message}</p>}
+              </div>
+
+              <FormField
+                control={form.control}
+                name="category"
+                render={({ field }) => (
+                  <FormItem>
+                    <Label>Event Category</Label>
+                    <Select onValueChange={handleCategoryChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a category for your event" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {categories.map(category => (
+                          <SelectItem key={category} value={category}>
+                            {category.charAt(0).toUpperCase() + category.slice(1)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <div className="space-y-4">
+                <Label>Tags</Label>
+                <SuggestTags description={description} onSuggest={handleSetTags} />
+                <div className="flex flex-wrap gap-2">
+                  {tags.map(tag => (
+                    <Badge key={tag} variant={categories.includes(tag) ? "default" : "secondary"} className="pl-3 pr-1 py-1 text-sm">
+                      {tag}
+                      <button type="button" onClick={() => removeTag(tag)} className="ml-2 rounded-full hover:bg-muted-foreground/20 p-0.5">
+                        <XIcon className="h-3 w-3" />
+                      </button>
+                    </Badge>
+                  ))}
+                </div>
+                <Input 
+                  placeholder="Add more tags and press enter..."
+                  onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                          e.preventDefault();
+                          const newTag = e.currentTarget.value.trim();
+                          if (newTag) {
+                            handleSetTags([newTag]);
+                            e.currentTarget.value = "";
+                          }
+                      }
+                  }}
+                />
+                {form.formState.errors.tags && <p className="text-sm text-destructive">{form.formState.errors.tags.message}</p>}
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2 col-span-2 sm:col-span-1">
+                      <Label htmlFor="date">Date</Label>
+                      <Controller
+                          control={form.control}
+                          name="date"
+                          render={({ field }) => (
+                          <Popover>
+                              <PopoverTrigger asChild>
+                                <Button
+                                  variant={"outline"}
+                                  className={cn(
+                                    "w-full justify-start text-left font-normal",
+                                    !field.value && "text-muted-foreground"
+                                  )}
+                                >
+                                  <CalendarIcon className="mr-2 h-4 w-4" />
+                                  {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
+                                </Button>
+                              </PopoverTrigger>
+                              <PopoverContent className="w-auto p-0">
+                                <Calendar
+                                  mode="single"
+                                  selected={field.value}
+                                  onSelect={field.onChange}
+                                  initialFocus
+                                />
+                              </PopoverContent>
+                            </Popover>
+                          )}
+                        />
+                        {form.formState.errors.date && <p className="text-sm text-destructive">{form.formState.errors.date.message}</p>}
+                    </div>
+                    <div className="space-y-2 col-span-2 sm:col-span-1">
+                      <Label htmlFor="time">Time</Label>
+                      <Input id="time" {...form.register("time")} placeholder="HH:MM" />
+                      {form.formState.errors.time && <p className="text-sm text-destructive">{form.formState.errors.time.message}</p>}
+                    </div>
                 </div>
                 <div className="space-y-2">
-                    <Label htmlFor="ticketLimit">Ticket Limit</Label>
-                    <Input id="ticketLimit" type="number" {...form.register("ticketLimit")} placeholder="e.g. 100"/>
-                    {form.formState.errors.ticketLimit && <p className="text-sm text-destructive">{form.formState.errors.ticketLimit.message}</p>}
+                  <Label htmlFor="location">Location</Label>
+                  <Input id="location" {...form.register("location")} placeholder="e.g. Central Park, New York" />
+                  {form.formState.errors.location && <p className="text-sm text-destructive">{form.formState.errors.location.message}</p>}
                 </div>
-            </div>
+              </div>
 
-            <div className="flex justify-end">
-              <Button type="submit" size="lg" disabled={isLoading}>
-                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Create Event
-              </Button>
-            </div>
-          </form>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  <div className="space-y-2">
+                      <Label htmlFor="ticketPrice">Ticket Price (₹)</Label>
+                      <Input id="ticketPrice" type="number" {...form.register("ticketPrice")} placeholder="e.g. 500" />
+                      {form.formState.errors.ticketPrice && <p className="text-sm text-destructive">{form.formState.errors.ticketPrice.message}</p>}
+                  </div>
+                  <div className="space-y-2">
+                      <Label htmlFor="ticketLimit">Ticket Limit</Label>
+                      <Input id="ticketLimit" type="number" {...form.register("ticketLimit")} placeholder="e.g. 100"/>
+                      {form.formState.errors.ticketLimit && <p className="text-sm text-destructive">{form.formState.errors.ticketLimit.message}</p>}
+                  </div>
+              </div>
+
+              <div className="flex justify-end">
+                <Button type="submit" size="lg" disabled={isLoading}>
+                  {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Create Event
+                </Button>
+              </div>
+            </form>
+          </Form>
         </CardContent>
       </Card>
     </div>
