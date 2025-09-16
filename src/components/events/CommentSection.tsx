@@ -51,7 +51,7 @@ export default function CommentSection({ eventId }: CommentSectionProps) {
             text: newComment,
             authorId: user.uid,
             authorName: userProfile.displayName,
-            authorImage: userProfile.photoURL,
+            authorImage: userProfile.photoURL || null,
             timestamp: serverTimestamp(),
         });
         setNewComment("");
@@ -97,7 +97,7 @@ export default function CommentSection({ eventId }: CommentSectionProps) {
                  comments.map(comment => (
                     <div key={comment.id} className="flex items-start space-x-4">
                         <Avatar>
-                            <AvatarImage src={comment.authorImage} />
+                            <AvatarImage src={comment.authorImage ?? undefined} />
                             <AvatarFallback>{getInitials(comment.authorName)}</AvatarFallback>
                         </Avatar>
                         <div className="flex-1">

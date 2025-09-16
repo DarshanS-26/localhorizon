@@ -6,7 +6,7 @@ export interface UserProfile {
   uid: string;
   email: string;
   displayName?: string;
-  photoURL?: string;
+  photoURL?: string | null;
   role: 'user' | 'admin';
   bookmarkedEvents?: string[];
   bookedEvents?: string[];
@@ -34,7 +34,7 @@ export interface Comment {
   text: string;
   authorId: string;
   authorName: string;
-  authorImage?: string;
+  authorImage?: string | null;
   timestamp: Timestamp;
 }
 
