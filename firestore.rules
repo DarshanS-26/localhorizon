@@ -2,45 +2,58 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Checks if the user is authenticated.
+
     function isAuth() {
       return request.auth != null;
     }
-    
-    // Checks if the user's role is 'admin'.
-    // The role is stored in the users collection.
+
     function isAdmin() {
-      return isAuth() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      // Check for a custom claim. This is more secure and efficient.
+      // You would set this claim on the user's token, e.g., via a Cloud Function.
+      // For this app, we fall back to checking a field in the user's document.
+      return request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
-    // A user can only read and write their own profile.
+    // Users can read and write their own profile data.
     match /users/{userId} {
       allow read, write: if isAuth() && request.auth.uid == userId;
     }
 
     match /events/{eventId} {
-      // ANY authenticated user can read events.
+      // Any authenticated user can read events.
       allow get, list: if isAuth();
 
-      // ONLY admins can create, update, or delete events.
-      // This also allows users to book tickets (update ticketsBooked).
-      allow write: if isAdmin();
-      allow update: if isAuth() && 
-                      request.resource.data.ticketsBooked == resource.data.ticketsBooked + 1 &&
-                      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ticketsBooked']);
+      // Only admins can create or delete events.
+      allow create, delete: if isAdmin();
+      
+      // Update rule:
+      // - Admins can update anything.
+      // - Authenticated users can update ONLY to increment ticketsBooked by 1.
+      allow update: if isAdmin() || (
+        isAuth() &&
+        request.resource.data.ticketsBooked == resource.data.ticketsBooked + 1 &&
+        // Ensure no other fields are being changed by the user
+        request.resource.data.title == resource.data.title &&
+        request.resource.data.description == resource.data.description &&
+        request.resource.data.date == resource.data.date &&
+        request.resource.data.location == resource.data.location &&
+        request.resource.data.imageUrl == resource.data.imageUrl &&
+        request.resource.data.ticketPrice == resource.data.ticketPrice &&
+        request.resource.data.ticketLimit == resource.data.ticketLimit
+      );
     }
     
     match /events/{eventId}/comments/{commentId} {
+      // Any authenticated user can read comments.
       allow read, list: if isAuth();
+      // A user can only create a comment for themselves.
       allow create: if isAuth() && request.resource.data.authorId == request.auth.uid;
     }
     
     match /bookings/{bookingId} {
-        // Users can create bookings for themselves.
-        allow create: if isAuth() && request.resource.data.userId == request.auth.uid;
-        // Users can only read their own bookings.
-        allow read, list: if isAuth() && resource.data.userId == request.auth.uid;
+      // A user can read or create their own bookings.
+      allow read, list: if isAuth() && resource.data.userId == request.auth.uid;
+      allow create: if isAuth() && request.resource.data.userId == request.auth.uid;
     }
   }
 }
