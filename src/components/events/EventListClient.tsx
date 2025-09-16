@@ -30,17 +30,15 @@ export default function EventListClient({ searchTerm = "" }: EventListClientProp
   }, [userProfile]);
 
   useEffect(() => {
-    // Wait for auth to be initialized and db to be available
-    if (authLoading || !db) return;
-
-    if (!user) {
-      setLoading(false);
-      setEvents([]);
-      return;
-    }
+    if (authLoading) return;
 
     const fetchEvents = async () => {
       setLoading(true);
+      
+      if (!db) {
+          setLoading(false);
+          return;
+      }
       
       let eventsQuery = query(collection(db, "events"), orderBy("date", "asc"));
 
