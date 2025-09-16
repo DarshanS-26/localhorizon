@@ -3,6 +3,7 @@ import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { cn } from '@/lib/utils';
 import { Providers } from '@/components/layout/Providers';
+import Chatbot from '@/components/chatbot/Chatbot';
 
 export const metadata: Metadata = {
   title: 'Local Horizon',
@@ -25,6 +26,7 @@ export default function RootLayout({
       <body className={cn('font-body antialiased')}>
         <Providers>
           {children}
+          <Chatbot />
           <Toaster />
         </Providers>
       </body>
