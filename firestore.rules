@@ -2,58 +2,51 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-
+    
+    // Function to check if a user is authenticated
     function isAuth() {
       return request.auth != null;
     }
 
+    // Function to check if the user has an admin role in their user document
     function isAdmin() {
-      // Check for a custom claim. This is more secure and efficient.
-      // You would set this claim on the user's token, e.g., via a Cloud Function.
-      // For this app, we fall back to checking a field in the user's document.
-      return request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      return isAuth() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
-    // Users can read and write their own profile data.
+    // Rule for the users collection
     match /users/{userId} {
+      // Users can read and write to their own user document
       allow read, write: if isAuth() && request.auth.uid == userId;
     }
 
+    // Rules for the events collection
     match /events/{eventId} {
-      // Any authenticated user can read events.
+      // Any authenticated user can get or list events
       allow get, list: if isAuth();
 
-      // Only admins can create or delete events.
+      // Only admins can create, update, or delete events.
+      // A special exception for update is included below for ticket booking.
       allow create, delete: if isAdmin();
-      
-      // Update rule:
-      // - Admins can update anything.
-      // - Authenticated users can update ONLY to increment ticketsBooked by 1.
-      allow update: if isAdmin() || (
-        isAuth() &&
-        request.resource.data.ticketsBooked == resource.data.ticketsBooked + 1 &&
-        // Ensure no other fields are being changed by the user
-        request.resource.data.title == resource.data.title &&
-        request.resource.data.description == resource.data.description &&
-        request.resource.data.date == resource.data.date &&
-        request.resource.data.location == resource.data.location &&
-        request.resource.data.imageUrl == resource.data.imageUrl &&
-        request.resource.data.ticketPrice == resource.data.ticketPrice &&
-        request.resource.data.ticketLimit == resource.data.ticketLimit
-      );
+
+      // Admins can update any field.
+      // Authenticated users can ONLY update an event IF they are just incrementing ticketsBooked by 1.
+      allow update: if isAdmin() || (isAuth() 
+        && request.resource.data.ticketsBooked == resource.data.ticketsBooked + 1
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ticketsBooked']));
     }
-    
+
+    // Rules for event comments
     match /events/{eventId}/comments/{commentId} {
-      // Any authenticated user can read comments.
+      // Any authenticated user can read comments
       allow read, list: if isAuth();
-      // A user can only create a comment for themselves.
+      // Users can only create comments as themselves
       allow create: if isAuth() && request.resource.data.authorId == request.auth.uid;
     }
-    
+
+    // Rules for bookings
     match /bookings/{bookingId} {
-      // A user can read or create their own bookings.
-      allow read, list: if isAuth() && resource.data.userId == request.auth.uid;
-      allow create: if isAuth() && request.resource.data.userId == request.auth.uid;
+      // Users can only create, read, or list their own bookings
+      allow read, list, create: if isAuth() && ((resource != null && resource.data.userId == request.auth.uid) || (request.resource.data.userId == request.auth.uid));
     }
   }
 }
